@@ -7,6 +7,7 @@
       "turnId": 28,
       "type": "narrative",
       "triggerAfter": "msg_turn27_success",
+      "triggerContactId": "robert",
       "messages": [
         "Stavo iniziando a pensare che quel cumulo di muffa e polvere sarebbe diventato la mia tomba.",
         "Grazie a voi sono salvo, detective. Non so come ringraziarvi.",
@@ -76,7 +77,7 @@
             "La vanità ha preteso il suo prezzo, e ha pagato con la vita di tutti.",
             "Grazie detective, senza di voi non ce l'avrei mai fatta."
           ],
-          "messageId": "msg_turn28_success",
+          "messageId": "msg_turn31_success",
           "mediaId": [],
           "evidenceText": []
         }

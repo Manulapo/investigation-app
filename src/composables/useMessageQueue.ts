@@ -133,16 +133,19 @@ export function useMessageQueue(deps: MessageQueueDependencies) {
     }
 
     const handleSuccessActions = (result: any, totalMessageDelay: number) => {
+        const queuedContactId = deps.contactId.value
+        const queuedTurn = deps.currentTurn.value
+
         setTimeout(() => {
-            const puzzleEvent = deps.getPuzzleForTurn(deps.contactId.value, deps.currentTurn.value)
-            if (puzzleEvent?.preQuestion && !deps.isPreQuestionShown(`${deps.contactId.value}_${deps.currentTurn.value}`)) {
-                deps.addMessage(deps.contactId.value, {
-                    id: `msg_prequestion_${deps.contactId.value}_${deps.currentTurn.value}`,
+            const puzzleEvent = deps.getPuzzleForTurn(queuedContactId, queuedTurn)
+            if (puzzleEvent?.preQuestion && !deps.isPreQuestionShown(`${queuedContactId}_${queuedTurn}`)) {
+                deps.addMessage(queuedContactId, {
+                    id: `msg_prequestion_${queuedContactId}_${queuedTurn}`,
                     content: puzzleEvent.preQuestion,
                     sender: 'contact',
                     timestamp: Date.now()
                 })
-                deps.setPreQuestionShown(`${deps.contactId.value}_${deps.currentTurn.value}`, true)
+                deps.setPreQuestionShown(`${queuedContactId}_${queuedTurn}`, true)
             }
 
             // Show notification after all messages are sent and preQuestion is shown
@@ -186,5 +189,4 @@ export function useMessageQueue(deps: MessageQueueDependencies) {
         getCounter
     }
 }
-
 

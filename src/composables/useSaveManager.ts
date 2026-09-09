@@ -42,7 +42,9 @@ function load() {
       }
       return loaded
     }
-  } catch (e) { }
+  } catch (e) {
+    // Fall back to a fresh state when saved data is malformed.
+  }
   return { ...defaultState }
 }
 
@@ -111,11 +113,7 @@ export function useSaveManager() {
   }
 
   function advanceTurn(next: number) {
-    if (next > state.currentGlobalTurn) {
-      state.currentGlobalTurn = next
-    } else {
-      state.currentGlobalTurn--
-    }
+    state.currentGlobalTurn = Math.max(state.currentGlobalTurn, next)
   }
 
   function setLevel(level: number) {

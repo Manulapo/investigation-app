@@ -25,7 +25,8 @@
     </div>
 
     <!-- Input -->
-    <ChatInput :is-cooldown="isCooldown" :cooldown-countdown="cooldownCountdown" @send="handleSendMessage" />
+    <ChatInput :is-cooldown="isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
+      @send="handleSendMessage" />
 
     <!-- Fullscreen Media Modal -->
     <FullscreenMediaModal :media="fullscreenMedia" :image-element="imageElement" :image-transform="imageTransform"
@@ -49,6 +50,7 @@ import { useImageViewer } from '../composables/useImageViewer'
 import { useMessageQueue } from '../composables/useMessageQueue'
 import { useNotification } from '../composables/useNotification'
 import { useSaveManager } from '../composables/useSaveManager'
+import { createSubmissionGate } from '../utils/submissionGate'
 import registry from '../data/registry.json'
 import type { MessageData } from '../types'
 
@@ -69,6 +71,7 @@ const messagesContainer = ref<HTMLElement | null>(null)
 const cooldownCountdown = ref(0)
 const reactiveTimer = ref(0)
 const isMessageSending = ref(false)
+const submissionGate = createSubmissionGate()
 
 const contactId = computed(() => props.id)
 const contact = computed(() => registry.find((c: any) => c.id === contactId.value))
@@ -235,41 +238,50 @@ const handleAutoSolve = (event: any) => {
 }
 
 const handleSendMessage = async (userMsg: string) => {
-  if (!userMsg.trim() || isCooldown.value) return
+  const submittedContactId = contactId.value
+  const submittedTurn = currentTurn.value
+
+  if (!userMsg.trim() || isCooldown.value || !submissionGate.tryStart()) return
 
   messageQueue.addUserMessage(userMsg)
   isMessageSending.value = true
   isTyping.value = true
 
-  await new Promise(resolve => setTimeout(resolve, 1500))
+  try {
+    await new Promise(resolve => setTimeout(resolve, 1500))
 
-  const result = parseInput(contactId.value, userMsg)
+    // A route or turn change while waiting invalidates this submission.
+    if (submittedContactId !== contactId.value || submittedTurn !== currentTurn.value) return
 
-  messageQueue.addMainResponse(result)
+    const result = parseInput(submittedContactId, userMsg)
 
-  messageQueue.queueTextMessages(result.textMessages)
-  messageQueue.queueSuccessMedia(result.successMedia)
-  messageQueue.queueMediaMessages(result.mediaId)
-  messageQueue.queueEvidenceText(result.evidenceText)
-  messageQueue.queueEvidenceMessages(result.evidenceTextMessages)
-  messageQueue.queueNarrativeMessages(result)
-  messageQueue.queueNarrativeMedia(result.narrativeMediaIds)
+    messageQueue.addMainResponse(result)
 
-  const totalMessageDelay = messageQueue.calculateTotalDelay(result)
+    messageQueue.queueTextMessages(result.textMessages)
+    messageQueue.queueSuccessMedia(result.successMedia)
+    messageQueue.queueMediaMessages(result.mediaId)
+    messageQueue.queueEvidenceText(result.evidenceText)
+    messageQueue.queueEvidenceMessages(result.evidenceTextMessages)
+    messageQueue.queueNarrativeMessages(result)
+    messageQueue.queueNarrativeMedia(result.narrativeMediaIds)
 
-  setTimeout(() => {
-    isTyping.value = false
-  }, totalMessageDelay)
+    const totalMessageDelay = messageQueue.calculateTotalDelay(result)
 
-  if (result.status === 'success') {
-    messageQueue.handleSuccessActions(result, totalMessageDelay)
-    isMessageSending.value = false
-  } else {
-    messageQueue.handleFailureActions(result)
+    setTimeout(() => {
+      if (submittedContactId === contactId.value) isTyping.value = false
+    }, totalMessageDelay)
+
+    if (result.status === 'success') {
+      messageQueue.handleSuccessActions(result, totalMessageDelay)
+    } else {
+      messageQueue.handleFailureActions(result)
+    }
+
+    scrollToBottom()
+  } finally {
+    submissionGate.finish()
     isMessageSending.value = false
   }
-
-  scrollToBottom()
 }
 
 
@@ -296,17 +308,20 @@ watch(isCooldown, (val) => {
 
 watch(currentTurn, (newTurn) => {
   if (newTurn > 1 && !isMessageSending.value) {
-    const narrativeData = getNarrativeMessagesForTurnStart(contactId.value, newTurn)
+    const watchedContactId = contactId.value
+    const watchedTurn = newTurn
+    const narrativeData = getNarrativeMessagesForTurnStart(watchedContactId, watchedTurn)
     // Also check for triggered narratives coming from other contacts
     const triggeredData = checkTriggeredNarratives()
     let delay = 0
 
     narrativeData.messages.forEach((message: string, index: number) => {
-      const narrativeId = `narrative_turnstart_${newTurn}_${index}`
+      const narrativeId = `narrative_turnstart_${watchedTurn}_${index}`
       if (!isNarrativeShown(narrativeId)) {
         setTimeout(() => {
-          addMessage(contactId.value, {
-            id: `msg_narrative_turnstart_${newTurn}_${index}`,
+          if (contactId.value !== watchedContactId) return
+          addMessage(watchedContactId, {
+            id: `msg_narrative_turnstart_${watchedTurn}_${index}`,
             content: message,
             sender: 'contact',
             timestamp: Date.now()
@@ -322,11 +337,12 @@ watch(currentTurn, (newTurn) => {
       unlockDocuments(narrativeData.mediaIds)
       const mediaArray = findMediaArray(narrativeData.mediaIds)
       mediaArray.forEach((media: any, idx: number) => {
-        const narrativeMediaId = `narrative_media_turnstart_${newTurn}_${idx}`
+        const narrativeMediaId = `narrative_media_turnstart_${watchedTurn}_${idx}`
         if (!isNarrativeShown(narrativeMediaId)) {
           setTimeout(() => {
-            addMessage(contactId.value, {
-              id: `msg_narrative_media_turnstart_${newTurn}_${idx}`,
+            if (contactId.value !== watchedContactId) return
+            addMessage(watchedContactId, {
+              id: `msg_narrative_media_turnstart_${watchedTurn}_${idx}`,
               content: '',
               sender: 'contact',
               media: [media],
@@ -347,7 +363,8 @@ watch(currentTurn, (newTurn) => {
         const narrativeId = `narrative_triggered_${event.id}_${index}`
         if (!isNarrativeShown(narrativeId)) {
           setTimeout(() => {
-            addMessage(contactId.value, {
+            if (contactId.value !== watchedContactId) return
+            addMessage(watchedContactId, {
               id: `msg_narrative_triggered_${event.id}_${index}`,
               content: message,
               sender: 'contact',
@@ -367,7 +384,8 @@ watch(currentTurn, (newTurn) => {
           const narrativeMediaId = `narrative_triggered_media_${event.id}_${media.id || idx}`
           if (!isNarrativeShown(narrativeMediaId)) {
             setTimeout(() => {
-              addMessage(contactId.value, {
+              if (contactId.value !== watchedContactId) return
+              addMessage(watchedContactId, {
                 id: `msg_narrative_triggered_media_${event.id}_${media.id || idx}`,
                 content: '',
                 sender: 'contact',
@@ -383,16 +401,17 @@ watch(currentTurn, (newTurn) => {
     }
 
     // Show puzzle preQuestion after both turn-start narratives and any triggered narratives
-    const puzzleEvent = getPuzzleForTurn(contactId.value, newTurn)
-    if (puzzleEvent?.preQuestion && !isPreQuestionShown(`${contactId.value}_${newTurn}`)) {
+    const puzzleEvent = getPuzzleForTurn(watchedContactId, watchedTurn)
+    if (puzzleEvent?.preQuestion && !isPreQuestionShown(`${watchedContactId}_${watchedTurn}`)) {
       setTimeout(() => {
-        addMessage(contactId.value, {
-          id: `msg_prequestion_${contactId.value}_${newTurn}`,
+        if (contactId.value !== watchedContactId) return
+        addMessage(watchedContactId, {
+          id: `msg_prequestion_${watchedContactId}_${watchedTurn}`,
           content: puzzleEvent.preQuestion,
           sender: 'contact',
           timestamp: Date.now()
         })
-        setPreQuestionShown(`${contactId.value}_${newTurn}`, true)
+        setPreQuestionShown(`${watchedContactId}_${watchedTurn}`, true)
       }, delay)
     }
   }

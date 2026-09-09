@@ -7,7 +7,7 @@ const REGEX = /^T(\d+):\s*(.+)$/i
 const penaltyResponses: string[] = penaltyResponsesData
 
 export function useGameEngine() {
-  const { incrementFailed, resetFailed, setLockUntil, isLocked, getLockedUntil, advanceTurn, isPreQuestionShown, setPreQuestionShown } = useSaveManager()
+  const { state, incrementFailed, resetFailed, setLockUntil, isLocked, getLockedUntil, advanceTurn, isPreQuestionShown, setPreQuestionShown } = useSaveManager()
 
   function findContactFile(id: string) {
     // Use the centralized contactDataMap
@@ -37,6 +37,10 @@ export function useGameEngine() {
     )
     
     if (!puzzleEvent) return { status: 'error', text: 'Nessun enigma per questo turno' }
+
+    if (turnId !== state.currentGlobalTurn) {
+      return { status: 'error', text: 'Questo enigma non è disponibile nel turno corrente' }
+    }
     
     const key = `${contactId}_${turnId}`
 
@@ -110,7 +114,9 @@ export function useGameEngine() {
   function findTriggeredNarratives(contact: any, triggerMessageId: string) {
     const timeline = contact.timeline || []
     const narrativeEvents = timeline.filter((event: any) => 
-      event.type === 'narrative' && event.triggerAfter === triggerMessageId
+      event.type === 'narrative' &&
+      event.triggerAfter === triggerMessageId &&
+      (!event.triggerContactId || event.triggerContactId === contact.id)
     )
     return {
       messages: narrativeEvents.flatMap((event: any) => event.messages || []),

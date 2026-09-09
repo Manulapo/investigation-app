@@ -23,24 +23,10 @@
 </template>
 
 <script setup lang="ts">
+import type { FullscreenMediaModalEmits, FullscreenMediaModalProps } from '../../types'
 
-interface Props {
-    media: any
-    imageElement: HTMLImageElement | null
-    imageTransform: Record<string, any>
-    zoomLevel: number
-}
-
-interface Emits {
-    (e: 'close'): void
-    (e: 'zoom-in'): void
-    (e: 'zoom-out'): void
-    (e: 'reset-zoom'): void
-    (e: 'start-drag', event: MouseEvent | TouchEvent): void
-}
-
-const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const props = defineProps<FullscreenMediaModalProps>()
+const emit = defineEmits<FullscreenMediaModalEmits>()
 
 const onClose = () => emit('close')
 const onZoomIn = () => emit('zoom-in')

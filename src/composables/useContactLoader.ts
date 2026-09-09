@@ -14,10 +14,9 @@ export function useContactLoader(deps: ContactLoaderDependencies) {
 
         timeline.forEach((event: any) => {
             if (event.type === 'narrative' && event.triggerAfter) {
-                const triggerExists = Object.keys(deps.state.chatHistories).some(cId => {
-                    const contactMessages = deps.state.chatHistories[cId] || []
-                    return contactMessages.some((msg: any) => msg.id === event.triggerAfter)
-                })
+                const sourceContactId = event.triggerContactId || deps.contactId.value
+                const contactMessages = deps.state.chatHistories[sourceContactId] || []
+                const triggerExists = contactMessages.some((msg: any) => msg.id === event.triggerAfter)
 
                 if (triggerExists) {
                     triggeredNarratives.push(event)

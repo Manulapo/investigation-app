@@ -31,6 +31,9 @@ export type ContactHistory = Message[]
 // Helper type used when scheduling/creating messages before timestamp is assigned
 export type MessageData = Omit<Message, 'timestamp'>
 
+// Phone Types
+export type CallStatus = 'idle' | 'dialing' | 'accepted' | 'rejected' | 'not-found'
+
 // Puzzle Types
 export type PuzzleStatus = {
   failedAttempts: number
@@ -68,6 +71,40 @@ export interface GameState {
   usedHintsPerPuzzle: Record<string, number>
 }
 
+// Story Validation Types
+export interface StoryEvent {
+  id?: string
+  type?: string
+  turnId?: number
+  triggerAfter?: string | null
+  triggerContactId?: string
+  solution?: {
+    response?: {
+      messageId?: string
+    }
+  }
+}
+
+export interface StoryContact {
+  id?: string
+  timeline?: StoryEvent[]
+}
+
+// Component Types
+export interface FullscreenMediaModalProps {
+  media: any
+  imageElement: HTMLImageElement | null
+  imageTransform: Record<string, any>
+  zoomLevel: number
+}
+
+export interface FullscreenMediaModalEmits {
+  (event: 'close'): void
+  (event: 'zoom-in'): void
+  (event: 'zoom-out'): void
+  (event: 'reset-zoom'): void
+  (event: 'start-drag', eventData: MouseEvent | TouchEvent): void
+}
 
 export interface MessageQueueDependencies {
   contactId: ComputedRef<string>

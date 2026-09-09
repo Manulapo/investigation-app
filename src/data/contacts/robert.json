@@ -48,6 +48,7 @@
       "turnId": 3,
       "type": "narrative",
       "triggerAfter": "msg_turn2_success",
+      "triggerContactId": "martha",
       "messages": [
         "Mi sono appena ricordato che poco prima di sparire l'Ispettore è entrato in ufficio molto incuriosito da questo biglietto che aveva trovato nella stanza del maggiordomo dopo la sua morte."
       ],
@@ -96,6 +97,7 @@
       "turnId": 6,
       "type": "narrative",
       "triggerAfter": "msg_turn5_success",
+      "triggerContactId": "lab",
       "messages": [
         "Rusty mi aveva accennato qualcosa a cui stava lavorando riguardo la morte del maggiordomo. Ha sentito anche il parare di alcuni camerieri a lui vicini nella Villa."
       ],
@@ -141,6 +143,7 @@
       "turnId": 6,
       "type": "narrative",
       "triggerAfter": "msg_turn10_success",
+      "triggerContactId": "marcus",
       "messages": [
         "Quel Marcus non me la racconta giusta! Voglio indagare un po' di più sul suo conto... potrebbe avere molte cose in sospeso con il signor Thorne."
       ],
@@ -162,6 +165,7 @@
           "si"
         ],
         "response": {
+          "messageId": "msg_turn11_success",
           "text": [
             "Mhm, Marcus Ferbs è sicuramente un uomo da tenere d'occhio, ma non ucciderebbe mai il uo socio, visto quanto avrebbe da perdere con la perdita di uno delle colonne portanti dell'azienda.",
             "Intanto Ti emtto in contatto con la duchessa Elena Ricci",
@@ -181,6 +185,7 @@
       "turnId": 16,
       "type": "narrative",
       "triggerAfter": "msg_turn15_success",
+      "triggerContactId": "slick",
       "messages": [
         "Lo sapevo! anche il partner della figlia non me la racconta giusta, devi assolutamente chiedere alla scientifica di verificare meglio la sala fumatori ci potrebbe essere sfuggito qualcosa!"
       ],
@@ -191,6 +196,7 @@
       "turnId": 17,
       "type": "narrative",
       "triggerAfter": "msg_turn16_success",
+      "triggerContactId": "loc",
       "messages": [
         "Interessante, questi pezzetti di carta potrebbero avere a che fare con chi stava parlando Vincent?",
         "Chissa se possono essere decifrati...",
@@ -217,6 +223,7 @@
           "Regina"
         ],
         "response": {
+          "messageId": "msg_turn17_success",
           "text": [
             "Ah, interessante twist: anche l'apparente uomo d'affari aveva scheletri nell'armadio.",
             "Un momento però: Livorno a mezzanotte non torna — non sarebbe partito da Firenze in tempo se avesse aspettato l'orario presunto della morte di Elias!",
@@ -241,6 +248,7 @@
       "turnId": 19,
       "type": "narrative",
       "triggerAfter": "msg_turn18_success",
+      "triggerContactId": "lab",
       "messages": [
         "Sono Arrivato proprio ora in villa Bellosguardo, sto controllando la stanza di Elias, vediamo un po' se riesco a trovare qualcosa di interessante.",
         "Troppe cianfrusaglie per i miei gusti, ma aspetta un attimo... questo cassetto sembra chiuso a chiave!",
@@ -332,6 +340,7 @@
       "turnId": 23,
       "type": "narrative",
       "triggerAfter": "msg_turn22_success",
+      "triggerContactId": "luis",
       "messages": [
         "Hey, la stanza è pulita, l'unica cosa che rimane serrata è la cassaforte personale di Elias.",
         "Sono convinto che ci sia qualcosa di importante lì dentro, se solo avessimo la combinazione...",
@@ -460,6 +469,7 @@
       "turnId": 30,
       "type": "narrative",
       "triggerAfter": "msg_turn29_success",
+      "triggerContactId": "lab",
       "messages": [
         "Non è stato il tallio ad uccidere Elias Thorne?",
         "E perchè Marcus allora avrebebe dovuto mentire riguardo al movente?",

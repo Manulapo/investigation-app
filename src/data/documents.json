@@ -2,21 +2,21 @@
   {
     "id": "i_i1",
     "type": "image",
-    "src": "https://picsum.photos/300/200?random=10",
+    "src": "/investigation-app/assets/images/photo_all.png",
     "alt": "Rapporto Preliminare",
     "initial": true
   },
   {
     "id": "i_d1",
     "type": "pdf",
-    "src": "https://example.com/document.pdf",
+    "src": "/investigation-app/assets/pdf/delgadoDeposizione.pdf",
     "alt": "Verbale Interrogatorio",
     "initial": true
   },
   {
     "id": "i_i2",
     "type": "image",
-    "src": "https://picsum.photos/300/200?random=11",
+    "src": "/investigation-app/assets/images/crime_scene.jpg",
     "alt": "Foto Scena Crimine",
     "initial": true
   },

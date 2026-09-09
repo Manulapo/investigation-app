@@ -1,9 +1,9 @@
 <template>
     <div class="input-section">
         <div class="input-area">
-            <input v-model="inputValue" :disabled="isCooldown" class="input-field" placeholder="rispondi"
+            <input v-model="inputValue" :disabled="isCooldown || isBusy" class="input-field" placeholder="rispondi"
                 @keyup.enter="handleSend" />
-            <button :disabled="!inputValue || isCooldown" class="send-btn" @click="handleSend"><i
+            <button :disabled="!inputValue || isCooldown || isBusy" class="send-btn" @click="handleSend"><i
                     class="fas fa-paper-plane"></i></button>
         </div>
         <p v-if="isCooldown" class="cooldown-msg">⏱️ Cooldown: {{ cooldownCountdown }}s</p>
@@ -15,6 +15,7 @@ import { ref } from 'vue'
 
 const props = defineProps<{
     isCooldown: boolean
+    isBusy?: boolean
     cooldownCountdown: number
 }>()
 
@@ -25,7 +26,7 @@ const emit = defineEmits<{
 const inputValue = ref('')
 
 const handleSend = () => {
-    if (!inputValue.value.trim() || props.isCooldown) return
+    if (!inputValue.value.trim() || props.isCooldown || props.isBusy) return
 
     const message = inputValue.value.trim()
     inputValue.value = ''
