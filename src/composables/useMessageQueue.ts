@@ -97,37 +97,6 @@ export function useMessageQueue(deps: MessageQueueDependencies) {
         })
     }
 
-    const queueNarrativeMessages = (result: any) => {
-        if (result.status !== 'success' || !result.narrativeMessages || result.narrativeMessages.length === 0) return
-
-        result.narrativeMessages.forEach((message: string, index: number) => {
-            deps.addDelayedMessage(deps.contactId.value, {
-                id: `msg_narrative_${Date.now()}_${index}`,
-                content: message,
-                sender: 'contact'
-            }, messageDelayCounter)
-
-            messageDelayCounter += MESSAGE_DELAY_SECONDS
-        })
-    }
-
-    const queueNarrativeMedia = (mediaIds: string[] | undefined) => {
-        if (!mediaIds || mediaIds.length === 0) return
-
-        deps.unlockDocuments(mediaIds)
-        const narrativeMediaArray = deps.findMediaArray(mediaIds)
-        narrativeMediaArray.forEach((media: any) => {
-            deps.addDelayedMessage(deps.contactId.value, {
-                id: `msg_narrative_media_${Date.now()}_${Math.random()}`,
-                content: '',
-                sender: 'contact',
-                media: [media]
-            }, messageDelayCounter)
-
-            messageDelayCounter += MESSAGE_DELAY_SECONDS
-        })
-    }
-
     const calculateTotalDelay = (result: any) => {
         return messageDelayCounter * 1000 // Convert to milliseconds
     }
@@ -179,8 +148,6 @@ export function useMessageQueue(deps: MessageQueueDependencies) {
         queueMediaMessages,
         queueEvidenceText,
         queueEvidenceMessages,
-        queueNarrativeMessages,
-        queueNarrativeMedia,
         calculateTotalDelay,
         handleSuccessActions,
         handleFailureActions,
@@ -189,4 +156,3 @@ export function useMessageQueue(deps: MessageQueueDependencies) {
         getCounter
     }
 }
-

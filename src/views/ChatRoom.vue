@@ -59,7 +59,7 @@ const props = defineProps<{ id: string }>()
 
 const router = useRouter()
 const { state, getMessages, addMessage, isLocked, getLockedUntil, setPreQuestionShown, isPreQuestionShown, markMessagesAsRead, getUsedHintsForPuzzle, useHint, isNarrativeShown, setNarrativeShown } = useSaveManager()
-const { parseInput, getNarrativeMessagesForTurnStart, getPuzzleForTurn } = useGameEngine()
+const { parseInput, getPuzzleForTurn } = useGameEngine()
 const { show } = useNotification()
 const { getDocumentById, unlockDocuments } = useDocuments()
 const { fullscreenMedia, imageElement, imageTransform, openFullscreen, closeFullscreen, zoomIn, zoomOut, resetZoom, startDrag, zoomLevel } = useImageViewer()
@@ -165,19 +165,15 @@ const contactLoader = useContactLoader({
   addDelayedMessage,
   unlockDocuments,
   findMediaArray,
-  getNarrativeMessagesForTurnStart,
   getPuzzleForTurn,
   isNarrativeShown,
   setNarrativeShown,
   isPreQuestionShown,
   setPreQuestionShown,
   getCurrentTurnForContact,
-  isTyping
+  isTyping,
+  isContactActive: (id: string) => id === contactId.value
 })
-
-const checkTriggeredNarratives = () => {
-  return contactLoader.checkTriggeredNarratives(contactData.value)
-}
 
 const requestHint = () => {
   if (!isHintAvailable.value || !currentPuzzle.value) return
@@ -262,8 +258,9 @@ const handleSendMessage = async (userMsg: string) => {
     messageQueue.queueMediaMessages(result.mediaId)
     messageQueue.queueEvidenceText(result.evidenceText)
     messageQueue.queueEvidenceMessages(result.evidenceTextMessages)
-    messageQueue.queueNarrativeMessages(result)
-    messageQueue.queueNarrativeMedia(result.narrativeMediaIds)
+    const narrativeStartDelay = messageQueue.getCounter()
+    const narrativeSchedule = contactLoader.scheduleTriggeredNarratives(contactData.value, narrativeStartDelay)
+    messageQueue.setCounter(Math.max(narrativeStartDelay, narrativeSchedule.delaySeconds))
 
     const totalMessageDelay = messageQueue.calculateTotalDelay(result)
 
@@ -308,112 +305,7 @@ watch(isCooldown, (val) => {
 
 watch(currentTurn, (newTurn) => {
   if (newTurn > 1 && !isMessageSending.value) {
-    const watchedContactId = contactId.value
-    const watchedTurn = newTurn
-    const narrativeData = getNarrativeMessagesForTurnStart(watchedContactId, watchedTurn)
-    // Also check for triggered narratives coming from other contacts
-    const triggeredData = checkTriggeredNarratives()
-    let delay = 0
-
-    narrativeData.messages.forEach((message: string, index: number) => {
-      const narrativeId = `narrative_turnstart_${watchedTurn}_${index}`
-      if (!isNarrativeShown(narrativeId)) {
-        setTimeout(() => {
-          if (contactId.value !== watchedContactId) return
-          addMessage(watchedContactId, {
-            id: `msg_narrative_turnstart_${watchedTurn}_${index}`,
-            content: message,
-            sender: 'contact',
-            timestamp: Date.now()
-          })
-          setNarrativeShown(narrativeId)
-        }, delay)
-        delay += 2000
-      }
-    })
-
-    // Add narrative media if any
-    if (narrativeData.mediaIds.length > 0) {
-      unlockDocuments(narrativeData.mediaIds)
-      const mediaArray = findMediaArray(narrativeData.mediaIds)
-      mediaArray.forEach((media: any, idx: number) => {
-        const narrativeMediaId = `narrative_media_turnstart_${watchedTurn}_${idx}`
-        if (!isNarrativeShown(narrativeMediaId)) {
-          setTimeout(() => {
-            if (contactId.value !== watchedContactId) return
-            addMessage(watchedContactId, {
-              id: `msg_narrative_media_turnstart_${watchedTurn}_${idx}`,
-              content: '',
-              sender: 'contact',
-              media: [media],
-              timestamp: Date.now()
-            })
-            setNarrativeShown(narrativeMediaId)
-          }, delay)
-          delay += 2000
-        }
-      })
-    }
-
-    // Add triggered narrative messages (from other contacts) before preQuestion
-    if (triggeredData.messages.length > 0 && triggeredData.events && triggeredData.events.length > 0) {
-      unlockDocuments(triggeredData.mediaIds)
-      triggeredData.messages.forEach((message: string, index: number) => {
-        const event = triggeredData.events![0]
-        const narrativeId = `narrative_triggered_${event.id}_${index}`
-        if (!isNarrativeShown(narrativeId)) {
-          setTimeout(() => {
-            if (contactId.value !== watchedContactId) return
-            addMessage(watchedContactId, {
-              id: `msg_narrative_triggered_${event.id}_${index}`,
-              content: message,
-              sender: 'contact',
-              timestamp: Date.now()
-            })
-            setNarrativeShown(narrativeId)
-          }, delay)
-          delay += 2000
-        }
-      })
-
-      // Add triggered media
-      if (triggeredData.mediaIds.length > 0) {
-        const triggeredMediaArray = findMediaArray(triggeredData.mediaIds)
-        triggeredMediaArray.forEach((media: any, idx: number) => {
-          const event = triggeredData.events![0]
-          const narrativeMediaId = `narrative_triggered_media_${event.id}_${media.id || idx}`
-          if (!isNarrativeShown(narrativeMediaId)) {
-            setTimeout(() => {
-              if (contactId.value !== watchedContactId) return
-              addMessage(watchedContactId, {
-                id: `msg_narrative_triggered_media_${event.id}_${media.id || idx}`,
-                content: '',
-                sender: 'contact',
-                media: [media],
-                timestamp: Date.now()
-              })
-              setNarrativeShown(narrativeMediaId)
-            }, delay)
-            delay += 2000
-          }
-        })
-      }
-    }
-
-    // Show puzzle preQuestion after both turn-start narratives and any triggered narratives
-    const puzzleEvent = getPuzzleForTurn(watchedContactId, watchedTurn)
-    if (puzzleEvent?.preQuestion && !isPreQuestionShown(`${watchedContactId}_${watchedTurn}`)) {
-      setTimeout(() => {
-        if (contactId.value !== watchedContactId) return
-        addMessage(watchedContactId, {
-          id: `msg_prequestion_${watchedContactId}_${watchedTurn}`,
-          content: puzzleEvent.preQuestion,
-          sender: 'contact',
-          timestamp: Date.now()
-        })
-        setPreQuestionShown(`${watchedContactId}_${watchedTurn}`, true)
-      }, delay)
-    }
+    contactLoader.scheduleNarratives(contactData.value, newTurn, { guardRoute: true })
   }
 })
 

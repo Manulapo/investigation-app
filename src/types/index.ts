@@ -78,9 +78,13 @@ export interface StoryEvent {
   turnId?: number
   triggerAfter?: string | null
   triggerContactId?: string
+  messages?: string[]
+  mediaId?: string | string[]
   solution?: {
     response?: {
       messageId?: string
+      nextTurn?: number
+      mediaId?: string | string[]
     }
   }
 }
@@ -88,6 +92,30 @@ export interface StoryEvent {
 export interface StoryContact {
   id?: string
   timeline?: StoryEvent[]
+}
+
+export interface NarrativeMessageItem {
+  eventId: string
+  targetContactId: string
+  kind: 'message'
+  deliveryId: string
+  index: number
+  content: string
+}
+
+export interface NarrativeMediaItem {
+  eventId: string
+  targetContactId: string
+  kind: 'media'
+  deliveryId: string
+  mediaId: string
+}
+
+export interface NarrativeEventProjection {
+  eventId: string
+  targetContactId: string
+  messages: NarrativeMessageItem[]
+  media: NarrativeMediaItem[]
 }
 
 // Component Types
@@ -128,7 +156,6 @@ export interface ContactLoaderDependencies {
   addDelayedMessage: (contactId: string, messageData: MessageData, delaySeconds: number) => void
   unlockDocuments: (ids: string[]) => void
   findMediaArray: (mediaIds: string | string[]) => any[]
-  getNarrativeMessagesForTurnStart: (contactId: string, turn: number) => any
   getPuzzleForTurn: (contactId: string, turn: number) => any
   isNarrativeShown: (key: string) => boolean
   setNarrativeShown: (key: string) => void
@@ -136,4 +163,5 @@ export interface ContactLoaderDependencies {
   setPreQuestionShown: (key: string, shown: boolean) => void
   getCurrentTurnForContact: (contactId: string) => number
   isTyping: Ref<boolean>
+  isContactActive?: (contactId: string) => boolean
 }
