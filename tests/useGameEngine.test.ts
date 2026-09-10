@@ -36,4 +36,28 @@ describe('game progression', () => {
 
     expect(save.state.currentGlobalTurn).toBe(5)
   })
+
+  it('normalizes debug level changes and clears progression state', () => {
+    save.setLevel(8)
+    save.addMessage('robert', {
+      id: 'debug-message',
+      content: 'temporary state',
+      sender: 'contact',
+      timestamp: Date.now()
+    })
+    save.incrementFailed('robert_8')
+    save.useHint('robert_8')
+    save.unlockContactByPhone('bank')
+    save.setNarrativeShown('event_robert_1')
+
+    save.resetProgressForDebug(2.9)
+
+    expect(save.state.currentGlobalTurn).toBe(2)
+    expect(save.getMessages('robert')).toEqual([])
+    expect(save.state.puzzleStatus).toEqual({})
+    expect(save.state.phoneUnlockedContacts).toEqual([])
+    expect(save.state.totalHintsUsed).toBe(0)
+    expect(save.state.usedHintsPerPuzzle).toEqual({})
+    expect(save.isNarrativeShown('event_robert_1')).toBe(false)
+  })
 })

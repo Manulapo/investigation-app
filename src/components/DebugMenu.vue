@@ -1,43 +1,88 @@
 <template>
-  <div v-if="isDev" class="debug-menu">
-    <button @click="showMenu = !showMenu"><i class="fas fa-eye" /></button>
-    <div v-if="showMenu" class="debug-menu-inner">
-      <button @click="reset">🔄</button>
-      <button @click="showMockNotification">🔔</button>
-      <button @click="autoSolve">✓</button>
-      <div class="level-counter">
-        <button @click="decrementLevel">−</button>
-        <span class="level-display">Level {{ currentLevel }}</span>
-        <button @click="incrementLevel">+</button>
-      </div>
+  <div v-if="isDev" ref="debugMenuElement" class="debug-menu">
+    <div class="debug-heading">
+      <div class="debug-heading">
+      <Bug :size="16" :stroke-width="2" aria-hidden="true" />
+      <span>Debug</span></div>
+      <span class="level-display">Level {{ currentLevel }}</span>
+    </div>
+    <div class="debug-menu-inner">
+      <button title="Reset completo" aria-label="Reset completo" @click="reset">
+        <RotateCcw :size="18" :stroke-width="2" aria-hidden="true" />
+      </button>
+      <button title="Mostra notifica di prova" aria-label="Mostra notifica di prova" @click="showMockNotification">
+        <Bell :size="18" :stroke-width="2" aria-hidden="true" />
+      </button>
+      <button title="Risolvi enigma corrente" aria-label="Risolvi enigma corrente" @click="autoSolve">
+        <Check :size="18" :stroke-width="2" aria-hidden="true" />
+      </button>
+      <button :disabled="currentLevel <= minLevel" aria-label="Diminuisci livello" @click="decrementLevel">−</button>
+      <button :disabled="currentLevel >= maxLevel" aria-label="Aumenta livello" @click="incrementLevel">+</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useSaveManager } from '../composables/useSaveManager'
 import { useNotification } from '../composables/useNotification'
 import { useRouter } from 'vue-router'
-const { resetAll, state, setLevel, resetChatHistories } = useSaveManager()
+import registry from '../data/registry.json'
+import { contactDataMap } from '../data/contactDataMap'
+import { Bell, Bug, Check, RotateCcw } from '@lucide/vue'
+
+const { resetAll, state, resetProgressForDebug } = useSaveManager()
 const { show } = useNotification()
 const router = useRouter()
-const showMenu = ref(false)
+const debugMenuElement = ref<HTMLElement | null>(null)
 const isDev = import.meta.env.DEV
 
 const currentLevel = computed(() => state.currentGlobalTurn)
+const minLevel = 1
+const maxLevel = Math.max(
+  ...Object.values(contactDataMap).flatMap((contact: any) =>
+    (contact.timeline || [])
+      .filter((event: any) => event.type === 'puzzle')
+      .map((event: any) => event.turnId || 0)
+  ),
+  minLevel
+)
 
-function reset() { if (confirm('Reimpostare il gioco e cancellare localStorage?')) resetAll() }
+let resizeObserver: ResizeObserver | null = null
+
+function updateDebugMenuHeight() {
+  const height = debugMenuElement.value?.getBoundingClientRect().height || 0
+  document.documentElement.style.setProperty('--debug-menu-height', `${height}px`)
+}
+
+onMounted(() => {
+  updateDebugMenuHeight()
+  resizeObserver = new ResizeObserver(updateDebugMenuHeight)
+  if (debugMenuElement.value) resizeObserver.observe(debugMenuElement.value)
+})
+
+onUnmounted(() => {
+  resizeObserver?.disconnect()
+  document.documentElement.style.removeProperty('--debug-menu-height')
+})
+
+function reset() {
+  if (confirm('Reimpostare il gioco e cancellare tutti i progressi?')) {
+    localStorage.removeItem('has_been_unlocked')
+    localStorage.setItem('chat_locked', 'true')
+    resetAll()
+  }
+}
 
 function incrementLevel() {
-  setLevel(currentLevel.value + 1)
-  resetChatHistories()
+  if (currentLevel.value < maxLevel) {
+    resetProgressForDebug(currentLevel.value + 1)
+  }
 }
 
 function decrementLevel() {
-  if (currentLevel.value > 1) {
-    setLevel(currentLevel.value - 1)
-    resetChatHistories()
+  if (currentLevel.value > minLevel) {
+    resetProgressForDebug(currentLevel.value - 1)
   }
 }
 
@@ -50,71 +95,57 @@ function autoSolve() {
 
   if (currentRoute.name === 'chat') {
     const contactId = currentRoute.params.id as string
-    // Map of contact and their turn answers
-    const answers: Record<string, Record<number, string>> = {
-      robert: {
-        1: 't1: jerry thompson',
-        3: 't3: william thorne',
-        6: 't6: 50',
-        11: 't11: si',
-        17: 't17: Livorno Le Lacrime della Regina',
-        19: 't19: NEWW',
-        21: 't21: 150000',
-        23: 't23: 49806',
-        24: 't24: marcus volpe',
-        27: 't27: scantinato San Carlo',
-        30: 't30: clara'
-      },
-      martha: { 2: 't2: 1368' },
-      lab: {
-        5: 't5: dissanguamento',
-        8: 't8: arthur',
-        18: 't18: Tallio 204',
-        25: 't25: allergia',
-        29: 't29: persia'
-      },
-      loc: { 4: 't4: 17', 16: 't16: 01:00' },
-      marcus: { 10: 't10: Zinco Grezzo', 26: 't26: San Carlo' },
-      mina: { 7: 't7: si' },
-      edonispharma: { 9: 't9: 12165' },
-      bank: { 20: 't20: 20 44ZH000012' },
-      damien: { 14: 't14: 22' },
-      elena: { 12: 't12: Le Voyage' },
-      gino: { 13: 't13: 18500' },
-      luis: { 22: 't22: BNGUM' },
-      slick: { 15: 't15: facade' },
-      rusty: { 28: 't28: risotto milanese', 31: 't31: clara zafferano' }
-    }
+    const contact = registry.find((item: any) => item.id === contactId)
+    const contactData = contact ? contactDataMap[contact.file] : null
+    const puzzle = contactData?.timeline?.find((event: any) =>
+      event.type === 'puzzle' && event.turnId === state.currentGlobalTurn
+    )
+    const keywords = puzzle?.solution?.keywords
 
-    // Dispatch event - ChatRoom will figure out which turn it is
-    const contactAnswers = answers[contactId]
-    if (contactAnswers) {
-      window.dispatchEvent(new CustomEvent('debug-auto-solve', { detail: { answers: contactAnswers } }))
+    if (Array.isArray(keywords) && keywords.length > 0) {
+      const answer = `T${state.currentGlobalTurn}: ${keywords.join(' ')}`
+      window.dispatchEvent(new CustomEvent('debug-auto-solve', { detail: { answer } }))
+    } else {
+      console.warn(`No puzzle found for ${contactId} at turn ${state.currentGlobalTurn}`)
     }
   }
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .debug-menu {
   position: fixed;
-  bottom: 50%;
-  left: 40px;
+  z-index: 2000;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f8f9fa;
+  border-top: 1px solid #ddd;
+  padding: 0.75rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.debug-heading {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
-  background: rgba(0, 0, 0, 0.8);
-  padding: 0.5rem;
-  border-radius: 8px;
-  z-index: 9999;
+  color: #075e54;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .debug-menu-inner {
+  padding-top: .5em;
   display: flex;
-  align-items: center;
   gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
   border: none;
@@ -129,6 +160,11 @@ button:hover {
   background: #064e47;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .level-counter {
   display: flex;
   align-items: center;
@@ -136,6 +172,17 @@ button:hover {
   background: rgba(255, 255, 255, 0.1);
   padding: 0.25rem;
   border-radius: 6px;
+}
+
+@media (max-width: 520px) {
+  .debug-menu-inner > button {
+    flex: 1 1 calc(33.333% - 0.5rem);
+  }
+
+  .level-counter {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .level-counter button {
@@ -146,9 +193,11 @@ button:hover {
 }
 
 .level-display {
-  color: white;
+  color: #333;
   font-size: 0.85rem;
   padding: 0 0.5rem;
   white-space: nowrap;
+  display: flex;
+  align-items: center;
 }
 </style>

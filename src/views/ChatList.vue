@@ -178,7 +178,7 @@ function goToPhone() {
 <style scoped lang="scss">
 .chat-list-wrapper {
   width: 100%;
-  height: 100vh;
+  height: calc(100vh - var(--debug-menu-height, 0px));
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -246,7 +246,7 @@ code {
 
 .floating-phone-btn {
   position: fixed;
-  bottom: 2rem;
+  bottom: calc(var(--debug-menu-height, 0px) + 2rem);
   right: 2rem;
   width: 50px;
   height: 50px;
@@ -265,4 +265,3 @@ code {
 }
 
 </style>
-

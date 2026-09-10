@@ -7,7 +7,6 @@
         <Avatar :src="contact?.avatar!" :alt="contact?.name" class="avatar" />
         <div class="contact-details">
           <div class="contact-name">{{ contact?.name }}</div>
-          <div class="contact-status">{{ isTyping ? 'sta scrivendo...' : 'Online' }}</div>
         </div>
       </router-link>
     </AppHeader>
@@ -22,11 +21,12 @@
       </div>
       <MessageBubble v-for="msg in messages" :key="msg.id" :content="msg.content" :sender="msg.sender"
         :timestamp="msg.timestamp" :media="msg.media" @openFullscreen="openFullscreen" />
+      <TypingIndicator v-if="isTyping" />
     </div>
 
     <!-- Input -->
     <ChatInput :is-cooldown="isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
-      @send="handleSendMessage" />
+      @send="handleSendMessage" :disabled="isTyping" />
 
     <!-- Fullscreen Media Modal -->
     <FullscreenMediaModal :media="fullscreenMedia" :image-element="imageElement" :image-transform="imageTransform"
@@ -43,6 +43,7 @@ import Avatar from '../components/ui/Avatar.vue'
 import ChatInput from '../components/ui/ChatInput.vue'
 import FullscreenMediaModal from '../components/ui/FullscreenMediaModal.vue'
 import MessageBubble from '../components/ui/MessageBubble.vue'
+import TypingIndicator from '../components/ui/TypingIndicator.vue'
 import { useContactLoader } from '../composables/useContactLoader'
 import { useDocuments } from '../composables/useDocuments'
 import { useGameEngine } from '../composables/useGameEngine'
@@ -191,9 +192,8 @@ const requestHint = () => {
 
     useHint(puzzleKey)
 
-    isTyping.value = true
+    isTyping.value = false
     setTimeout(() => {
-      isTyping.value = false
       scrollToBottom()
     }, 1000)
   }
@@ -223,13 +223,19 @@ const goBack = () => {
   router.push('/')
 }
 
-const handleAutoSolve = (event: any) => {
-  const answers = event.detail.answers
-  const answer = answers[currentTurn.value]
-  if (answer) {
-    handleSendMessage(answer)
-  } else {
-    console.log('No answer found for turn:', currentTurn.value)
+const handleAutoSolve = async (event: Event) => {
+  const answer = (event as CustomEvent<{ answer?: unknown }>).detail?.answer
+  if (typeof answer !== 'string' || !answer.trim()) return
+
+  const puzzleKey = `${contactId.value}_${currentTurn.value}`
+  const needsPreQuestion = Boolean(
+    currentPuzzle.value?.preQuestion && !isPreQuestionShown(puzzleKey)
+  )
+
+  await handleSendMessage(answer)
+
+  if (needsPreQuestion) {
+    await handleSendMessage(answer)
   }
 }
 
@@ -341,7 +347,7 @@ onUnmounted(() => {
 .chat-room {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: calc(100vh - var(--debug-menu-height, 0px));
   width: 100%;
   background: #ece5dd;
   overflow: hidden;
@@ -349,7 +355,7 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: var(--debug-menu-height, 0px);
   overscroll-behavior: none;
   touch-action: pan-y;
 }

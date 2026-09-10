@@ -1,26 +1,16 @@
 import { contactDataMap } from '../data/contactDataMap'
+import { asArray } from '../utils/arrayHelpers'
 import type {
   ContactLoaderDependencies,
   MessageData,
   NarrativeEventProjection,
   NarrativeMediaItem,
+  NarrativeScheduleOptions,
   StoryEvent
 } from '../types'
 
-type NarrativeScheduleOptions = {
-  includeTurnStart?: boolean
-  includeTriggered?: boolean
-  guardRoute?: boolean
-  delayOffsetSeconds?: number
-}
-
-const asArray = <T>(value: T | T[] | undefined): T[] => {
-  if (value === undefined) return []
-  return Array.isArray(value) ? value : [value]
-}
-
 export function useContactLoader(deps: ContactLoaderDependencies) {
-  let messageDelayCounter = 0
+  let messageDelayCounter = 2
 
   const projectNarrativeEvent = (
     event: StoryEvent,

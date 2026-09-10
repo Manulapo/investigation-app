@@ -9,6 +9,7 @@
     "validate:story": "vite-node scripts/validate-story.ts",
     "prebuild": "npm run validate:story",
     "lint": "eslint . --ext .ts,.vue,.js,.cjs",
+    "lint:fix": "eslint . --ext .ts,.vue,.js,.cjs --fix",
     "preview": "vite preview",
     "build": "vite build",
     "predeploy": "npm run build",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.6.0",
+    "@lucide/vue": "^1.44.0",
     "date-fns": "^2.30.0",
     "pinch-zoom-js": "^2.3.5",
     "vue": "^3.4.0",

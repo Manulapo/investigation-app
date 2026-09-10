@@ -1,11 +1,7 @@
 import type { StoryContact, StoryEvent } from '../types'
+import { asArray } from './arrayHelpers'
 
 type DocumentCatalog = Record<string, { id?: string }> | Array<{ id?: string }>
-
-const asArray = <T>(value: T | T[] | undefined): T[] => {
-  if (value === undefined) return []
-  return Array.isArray(value) ? value : [value]
-}
 
 const getDocumentIds = (documents?: DocumentCatalog) => {
   if (!documents) return null

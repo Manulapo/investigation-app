@@ -1,7 +1,7 @@
 <template>
     <div class="input-section">
         <div class="input-area">
-            <input v-model="inputValue" :disabled="isCooldown || isBusy" class="input-field" placeholder="rispondi"
+            <input v-model="inputValue" :disabled="isCooldown || isBusy || disabled" class="input-field" placeholder="Scrivi un messaggio..."
                 @keyup.enter="handleSend" />
             <button :disabled="!inputValue || isCooldown || isBusy" class="send-btn" @click="handleSend"><i
                     class="fas fa-paper-plane"></i></button>
@@ -17,6 +17,7 @@ const props = defineProps<{
     isCooldown: boolean
     isBusy?: boolean
     cooldownCountdown: number
+    disabled?: boolean
 }>()
 
 const emit = defineEmits<{

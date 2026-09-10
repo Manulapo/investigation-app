@@ -22,7 +22,7 @@
     </div>
 
     <div class="copyright">
-      <p>&copy; 2025 {{ config.title }}. All rights reserved.</p>
+      <p>&copy; {{ new Date().getFullYear() }} Project Detective</p>
     </div>
   </div>
 </template>
@@ -144,5 +144,11 @@ p {
   width: 100%;
   text-align: center;
   background: white;
+}
+
+.error-msg {
+  color: red;
+  margin-bottom: 1rem;
+  font-size: 0.85rem;
 }
 </style>

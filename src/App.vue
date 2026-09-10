@@ -5,8 +5,8 @@
         <router-view />
       </transition>
     </div>
+    <DebugMenu v-if="route.name !== 'lock'" />
     <ToastNotification v-if="$route.name !== 'lock' && $route.name !== 'documents'" />
-    <DebugMenu />
   </div>
 </template>
 

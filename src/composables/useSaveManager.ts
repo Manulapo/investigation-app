@@ -117,7 +117,25 @@ export function useSaveManager() {
   }
 
   function setLevel(level: number) {
-    state.currentGlobalTurn = level
+    if (!Number.isFinite(level)) return
+    state.currentGlobalTurn = Math.max(1, Math.floor(level))
+  }
+
+  function resetProgressForDebug(level: number) {
+    setLevel(level)
+    state.chatHistories = {}
+    state.puzzleStatus = {}
+    state.phoneUnlockedContacts = []
+    state.totalHintsUsed = 0
+    state.usedHintsPerPuzzle = {}
+    state.shownNarratives = {}
+
+    if ('hasNotification' in state) {
+      delete (state as any).hasNotification
+    }
+
+    const { resetDocuments } = useDocuments()
+    resetDocuments()
   }
 
   function markMessagesAsRead(contactId: string) {
@@ -206,6 +224,7 @@ export function useSaveManager() {
     setPreQuestionShown,
     advanceTurn,
     setLevel,
+    resetProgressForDebug,
     markMessagesAsRead,
     unlockContactByPhone,
     isContactUnlockedByPhone,

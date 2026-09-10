@@ -142,8 +142,9 @@ function goBack() {
   position: fixed;
   top: 0;
   left: 0;
+  bottom: var(--debug-menu-height, 0px);
   width: 100%;
-  height: 100%;
+  height: calc(100vh - var(--debug-menu-height, 0px));
   display: flex;
   flex-direction: column;
   background: white;

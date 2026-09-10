@@ -66,7 +66,7 @@ function goBack() {
 
 <style scoped lang="scss">
 .help-page {
-  height: 100vh;
+  height: calc(100vh - var(--debug-menu-height, 0px));
   display: flex;
   flex-direction: column;
   background: #ece5dd;

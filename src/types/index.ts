@@ -118,6 +118,13 @@ export interface NarrativeEventProjection {
   media: NarrativeMediaItem[]
 }
 
+export type NarrativeScheduleOptions = {
+  includeTurnStart?: boolean
+  includeTriggered?: boolean
+  guardRoute?: boolean
+  delayOffsetSeconds?: number
+}
+
 // Component Types
 export interface FullscreenMediaModalProps {
   media: any

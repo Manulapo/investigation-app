@@ -36,7 +36,7 @@ function goBack() {
 
 <style scoped lang="scss">
 .documents-page {
-  height: 100%;
+  height: calc(100vh - var(--debug-menu-height, 0px));
   width: 100%;
   display: flex;
   flex-direction: column;
