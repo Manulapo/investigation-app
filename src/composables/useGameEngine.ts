@@ -1,179 +1,138 @@
-import { contactDataMap } from '../data/contactDataMap'
-import registry from '../data/registry.json'
-import penaltyResponsesData from '../data/penaltyResponses.json'
-import { useSaveManager } from './useSaveManager'
-import { computed } from 'vue'
+import type {
+  AnswerEvaluationContext,
+  GameEngineResult,
+  NarrativeDelivery,
+  StoryEvent
+} from '../types'
+import { createMsgTurnId } from '../utils/IdFactory'
+import { INVALID_ANSWER_FORMAT, STATUS_TYPES } from './constants'
+import { useGameEngineHelper } from './useGameEngineHelper'
 
-const REGEX = /^T(\d+):\s*(.+)$/i
-const penaltyResponses: string[] = penaltyResponsesData
+const {
+  penaltyResponses,
+  getContactGameData,
+  buildResponseMessages,
+  getTurnDeliveries,
+  parseAnswer,
+  findPuzzleForContact,
+  answerSolvesPuzzle
+} = useGameEngineHelper()
 
 export function useGameEngine() {
-  const { state, incrementFailed, resetFailed, setLockUntil, isLocked, getLockedUntil, advanceTurn, isPreQuestionShown, setPreQuestionShown } = useSaveManager()
-
-  function findContactFile(id: string) {
-    // Use the centralized contactDataMap
-    const contact = registry.find((c: any) => c.id === id)
-    if (!contact) return null
-    return contactDataMap[contact.file] || null
+  const getPuzzleForTurn = (contactId: string, turn: number): StoryEvent | null => {
+    const contactGameData = getContactGameData(contactId)
+    return contactGameData ? findPuzzleForContact(contactGameData, turn) : null
   }
 
-  function randomItem(arr: string[]): string {
-    return arr[Math.floor(Math.random() * arr.length)]
+  // Get data that should be triggered at the start of a turn
+  const getTurnInitialData = (turn: number): NarrativeDelivery[] => {
+    const condition = (event: StoryEvent) => event.turnId === turn && event.triggerAfter === null
+    return getTurnDeliveries(condition)
   }
 
-  function parseInput(contactId: string, input: string) {
-    const m = input.match(REGEX)
-    if (!m) return { status: 'invalid', text: 'Formato errato. Usa T{n}: {parola chiave}' }
-
-    const turnId = Number(m[1])
-    const msg = m[2].trim()
-
-    const contact = findContactFile(contactId)
-    if (!contact) return { status: 'error', text: 'Contatto non trovato' }
-
-    // Find puzzle event in timeline
-    const timeline = contact.timeline || []
-    const puzzleEvent = timeline.find((event: any) =>
-      event.type === 'puzzle' && event.turnId === turnId
-    )
-
-    if (!puzzleEvent) return { status: 'error', text: 'Nessun enigma per questo turno' }
-
-    if (turnId !== state.currentGlobalTurn) {
-      return { status: 'error', text: 'Questo enigma non è disponibile nel turno corrente' }
+  const getLockedPuzzleResult = (
+    context: AnswerEvaluationContext,
+    now: number
+  ): GameEngineResult | null => {
+    const puzzleStatus = context.puzzleStatus
+    if (!puzzleStatus?.lockedUntil || now >= puzzleStatus.lockedUntil) {
+      return null
     }
 
-    const key = `${contactId}_${turnId}`
-
-    // CHECK 0: Show preQuestion if it exists and hasn't been shown yet
-    if (puzzleEvent.preQuestion && !isPreQuestionShown(key)) {
-      setPreQuestionShown(key, true)
-      return { status: 'prequestion', text: puzzleEvent.preQuestion }
+    return {
+      status: STATUS_TYPES.locked,
+      text: penaltyResponses[0],
+      failedAttempts: puzzleStatus.failedAttempts,
+      lockedUntil: puzzleStatus.lockedUntil
     }
+  }
 
-    // CHECK 1: Is the System Locked?
-    if (isLocked(key)) {
-      const penaltyText = randomItem(penaltyResponses)
-      return { status: 'locked', text: penaltyText }
+  const buildSuccessResult = (
+    contactId: string,
+    turnId: number,
+    puzzleEvent: StoryEvent
+  ): GameEngineResult => {
+    const response = puzzleEvent.solution?.response || {}
+    const responseMessageId = response.messageId || createMsgTurnId(turnId, STATUS_TYPES.success)
+    const responseBatch = buildResponseMessages(responseMessageId, puzzleEvent)
+    const notificationContact = puzzleEvent.notification?.notificationContact
+    const notificationMessage = puzzleEvent.notification?.notificationMessage
+
+    return {
+      status: STATUS_TYPES.success,
+      responseMessageId,
+      responseMessages: responseBatch.messages,
+      nextTurn: puzzleEvent.closesCase ? turnId : (response.nextTurn ?? turnId + 1),
+      closesCase: puzzleEvent.closesCase === true,
+      documentIds: responseBatch.documentIds,
+      ...(notificationContact && notificationMessage
+        ? { notification: { contactId: notificationContact, message: notificationMessage } }
+        : {}),
+      triggeredNarratives: getTurnDeliveries(event =>
+        event.triggerAfter === responseMessageId && event.triggerContactId === contactId
+      )
     }
+  }
 
-    // tokenize
-    const words = msg.toLowerCase().split(/\W+/).filter(Boolean)
+  const buildFailureResult = (
+    puzzleEvent: StoryEvent,
+    context: AnswerEvaluationContext,
+    now: number
+  ): GameEngineResult => {
+    const failedAttempts = (context.puzzleStatus?.failedAttempts || 0) + 1
+    const maxAttempts = puzzleEvent.maxAttempts || 3
 
-    // CHECK 2: Exact Solution Match
-    const solKeys = (puzzleEvent.solution.keywords || []).map((s: string) => s.toLowerCase())
-    const solved = solKeys.every((k: string) => words.includes(k))
-    if (solved) {
-      const response = puzzleEvent.solution.response
-      advanceTurn(response.nextTurn || (turnId + 1))
-      resetFailed(key)
-
-      // Check if notification is properly configured
-      const hasValidNotification = puzzleEvent.notification?.notificationContact && puzzleEvent.notification?.notificationMessage
-
-      // Find triggered narratives
-      const narrativeData = findTriggeredNarratives(contact, response.messageId)
-
-      // Normalize text and evidenceText to arrays
-      const textArray = Array.isArray(response.text) ? response.text : [response.text]
-      const evidenceTextArray = response.evidenceText
-        ? (Array.isArray(response.evidenceText) ? response.evidenceText : [response.evidenceText])
-        : []
-
+    if (failedAttempts >= maxAttempts) {
       return {
-        status: 'success',
-        text: textArray[0], // First message as main response
-        textMessages: textArray.slice(1), // Additional messages
-        mediaId: response.mediaId,
-        evidenceText: evidenceTextArray[0], // First evidence as main
-        evidenceTextMessages: evidenceTextArray.slice(1), // Additional evidence
-        messageId: response.messageId,
-        successMedia: response.successMedia,
-        showNotification: hasValidNotification,
-        notificationContact: puzzleEvent.notification?.notificationContact,
-        notificationMessage: puzzleEvent.notification?.notificationMessage,
-        narrativeMessages: narrativeData.messages,
-        narrativeMediaIds: narrativeData.mediaIds
+        status: STATUS_TYPES.locked,
+        text: penaltyResponses[0],
+        failedAttempts: 0,
+        lockedUntil: now + (puzzleEvent.penaltySeconds || 10) * 1000
       }
     }
 
-    // CHECK 3: General Failure (Randomized)
-    const attempts = incrementFailed(key)
-    const fallbackText = randomItem(puzzleEvent.fallbacks || ['Wrong.'])
+    const fallback = puzzleEvent.fallbacks?.[failedAttempts - 1] || 'Wrong.'
+    return { status: STATUS_TYPES.fail, text: fallback, failedAttempts, lockedUntil: null }
+  }
 
-    if (attempts >= (puzzleEvent.maxAttempts || 3)) {
-      const until = Date.now() + (puzzleEvent.penaltySeconds || 10) * 1000
-      setLockUntil(key, until)
-      const lockMsg = randomItem(penaltyResponses)
-      return { status: 'locked', text: lockMsg }
+  const evaluateAnswer = (
+    contactId: string,
+    input: string,
+    context: AnswerEvaluationContext
+  ): GameEngineResult => {
+    const parsedAnswer = parseAnswer(input)
+    if (!parsedAnswer) return { status: STATUS_TYPES.invalid, text: INVALID_ANSWER_FORMAT }
+
+    const { turnId, answer } = parsedAnswer
+    const now = context.now ?? Date.now()
+
+    const lockedResult = getLockedPuzzleResult(context, now)
+    if (lockedResult) return lockedResult
+
+    if (turnId !== context.currentGlobalTurn) {
+      return { status: STATUS_TYPES.error, text: 'Questo enigma non è disponibile nel turno corrente' }
     }
 
-    return { status: 'fail', text: fallbackText }
-  }
+    const contact = getContactGameData(contactId)
 
-  // Find narrative messages triggered by a specific event
-  function findTriggeredNarratives(contact: any, triggerMessageId: string) {
-    const timeline = contact.timeline || []
-    const narrativeEvents = timeline.filter((event: any) =>
-      event.type === 'narrative' &&
-      event.triggerAfter === triggerMessageId &&
-      (!event.triggerContactId || event.triggerContactId === contact.id)
-    )
-    return {
-      messages: narrativeEvents.flatMap((event: any) => event.messages || []),
-      mediaIds: narrativeEvents.flatMap((event: any) => event.mediaId || [])
+    if (!contact) return { status: STATUS_TYPES.error, text: 'Contatto non trovato' }
+
+    const puzzleForThisTurn = findPuzzleForContact(contact, turnId)
+
+    if (!puzzleForThisTurn) return { status: STATUS_TYPES.error, text: 'Nessun puzzle per questo turno' }
+
+    const answerIsCorrect = answerSolvesPuzzle(answer, puzzleForThisTurn)
+
+    if (answerIsCorrect) {
+      return buildSuccessResult(contactId, turnId, puzzleForThisTurn)
+    } else {
+      return buildFailureResult(puzzleForThisTurn, context, now)
     }
-  }
-
-  // Get narrative messages for turn start
-  function getNarrativeMessagesForTurnStart(contactId: string, turnId: number) {
-    const contact = findContactFile(contactId)
-    if (!contact) return { messages: [], mediaIds: [] }
-
-    const timeline = contact.timeline || []
-    const narrativeEvents = timeline.filter((event: any) =>
-      event.type === 'narrative' &&
-      event.turnId === turnId &&
-      event.triggerAfter === null
-    )
-
-    return {
-      messages: narrativeEvents.flatMap((event: any) => event.messages || []),
-      mediaIds: narrativeEvents.flatMap((event: any) => event.mediaId || [])
-    }
-  }
-
-  // Get random narrative messages (for ambient flavor)
-  function getRandomNarrativeMessages(contactId: string, turnId: number): string[] {
-    const contact = findContactFile(contactId)
-    if (!contact) return []
-
-    const timeline = contact.timeline || []
-    const narrativeEvents = timeline.filter((event: any) =>
-      event.type === 'narrative' &&
-      event.turnId === turnId &&
-      event.triggerRandom &&
-      Math.random() < (event.probability || 0.5)
-    )
-
-    return narrativeEvents.flatMap((event: any) => event.messages || [])
-  }
-
-  // Get puzzle event for a specific turn
-  function getPuzzleForTurn(contactId: string, turnId: number) {
-    const contact = findContactFile(contactId)
-    if (!contact) return null
-
-    const timeline = contact.timeline || []
-    return timeline.find((event: any) =>
-      event.type === 'puzzle' && event.turnId === turnId
-    )
   }
 
   return {
-    parseInput,
-    getNarrativeMessagesForTurnStart,
-    getRandomNarrativeMessages,
-    getPuzzleForTurn
+    evaluateAnswer,
+    getPuzzleForTurn,
+    getTurnInitialData
   }
 }

@@ -8,11 +8,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useSaveManager } from '../../composables/useSaveManager'
+import { useGameSession } from '../../composables/useGameSession'
 import { useAppConfig } from '../../composables/useAppConfig'
 
 const route = useRoute()
-const { state } = useSaveManager()
+const { state } = useGameSession()
 const { config } = useAppConfig()
 const currentTurn = computed(() => state.currentGlobalTurn)
 const showBack = computed(() => route.name === 'chat' || route.name === 'profile')

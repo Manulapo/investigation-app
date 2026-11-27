@@ -1,7 +1,7 @@
 <template>
   <div class="documents-page">
     <AppHeader 
-      title="Documenti Iniziali"
+      title="Prove del caso"
       show-left-button
       left-icon="fas fa-chevron-left"
       @left-click="goBack"
@@ -9,12 +9,11 @@
 
     <div class="documents-content">
       <section class="description-section">
-        <p>Questi sono i documenti base del caso che hai a disposizione fin dall'inizio dell'indagine. Utilizzali per familiarizzare con i dettagli del caso "Ombra" prima di iniziare le comunicazioni con i contatti.</p>
+        <p>{{ visibleDocs.length }} documenti disponibili</p>
       </section>
 
       <section class="gallery-section">
-        <h2>Galleria Documenti</h2>
-        <MediaGrid :media="unlockedDocuments" empty-message="Nessun documento disponibile" />
+        <MediaGrid :media="visibleDocs" empty-message="Nessun documento disponibile" />
       </section>
     </div>
   </div>
@@ -27,24 +26,25 @@ import AppHeader from '../components/layout/AppHeader.vue'
 import { useDocuments } from '../composables/useDocuments'
 
 const router = useRouter()
-const { unlockedDocuments } = useDocuments()
+const { visibleDocs } = useDocuments()
 
 function goBack() {
-  router.back()
+  router.push('/')
 }
 </script>
 
 <style scoped lang="scss">
 .documents-page {
-  height: calc(100vh - var(--debug-menu-height, 0px));
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   width: 100%;
   display: flex;
   flex-direction: column;
-  background: #ece5dd;
+  background: var(--phone-paper);
   color: black;
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: pan-y;
 }
 
 .documents-content {
@@ -63,33 +63,13 @@ function goBack() {
   display: none;
 }
 
-.description-section {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  flex-shrink: 0;
-}
-
 .description-section p {
   margin: 0;
-  color: #333;
-  line-height: 1.5;
-  font-size: 0.95rem;
+  color: var(--phone-muted);
+  font-size: 0.9rem;
 }
 
 .gallery-section {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   flex-shrink: 0;
-}
-
-.gallery-section h2 {
-  margin: 0 0 1rem 0;
-  color: #333;
-  font-size: 1.1rem;
-  font-weight: 600;
 }
 </style>

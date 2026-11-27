@@ -54,3 +54,64 @@ a {
   margin: 0 auto; 
   width: 100%; 
 }
+
+:root {
+  --phone-dark: #221b23;
+  --phone-ink: #30252c;
+  --phone-muted: #6c5963;
+  --phone-paper: #f4eee7;
+  --phone-surface: #fffaf4;
+  --phone-line: #dfd1cb;
+  --phone-tint: #f0dfe5;
+  --phone-accent: #702b40;
+  --phone-accent-hover: #562232;
+  --phone-display: Georgia, 'Times New Roman', serif;
+  color-scheme: light;
+}
+
+html, body, #app {
+  color: var(--phone-ink);
+  background: var(--phone-dark);
+}
+
+button, input {
+  font-family: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--phone-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--phone-tint);
+  color: var(--phone-ink);
+}
+
+.app-container > :is(.chat-list-wrapper, .help-page) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.case-status {
+  color: var(--phone-accent);
+  background: var(--phone-tint);
+  margin: 0;
+  padding: 0.8rem 1.2rem max(0.8rem, env(safe-area-inset-bottom));
+  font-weight: 700;
+  border-bottom: 1px solid var(--phone-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

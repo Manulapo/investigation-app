@@ -1,15 +1,16 @@
-import { ComputedRef, Ref } from "vue"
+import { CALL_STATUS, MEDIA_TYPES, SENDER_TYPES, STATUS_TYPES } from "../composables/constants"
 
+export type MediaType = typeof MEDIA_TYPES[keyof typeof MEDIA_TYPES]
 // Message Types
 export type Media = {
-  type: 'image' | 'pdf' | 'audio'
+  type: MediaType
   src: string
   alt?: string
 }
 
 export type Document = {
   id: string
-  type: 'image' | 'pdf' | 'audio'
+  type: MediaType
   src: string
   alt?: string
   initial: boolean
@@ -17,10 +18,12 @@ export type Document = {
   contactId?: string
 }
 
+export type SenderTypes = typeof SENDER_TYPES[keyof typeof SENDER_TYPES]
+
 export type Message = {
   id: string
   content: string
-  sender: 'user' | 'contact'
+  sender: SenderTypes
   timestamp: number
   media?: Media[]
   isRead?: boolean
@@ -32,7 +35,7 @@ export type ContactHistory = Message[]
 export type MessageData = Omit<Message, 'timestamp'>
 
 // Phone Types
-export type CallStatus = 'idle' | 'dialing' | 'accepted' | 'rejected' | 'not-found'
+export type CallStatus = typeof CALL_STATUS[keyof typeof CALL_STATUS]
 
 // Puzzle Types
 export type PuzzleStatus = {
@@ -63,66 +66,111 @@ export interface Contact {
 
 // Game State Types
 export interface GameState {
+  version: 3
+  completed: boolean
+  unlockedDocumentIds: string[]
   currentGlobalTurn: number
   chatHistories: Record<string, ContactHistory>
   puzzleStatus: Record<string, PuzzleStatus>
   phoneUnlockedContacts: string[]
   totalHintsUsed: number
   usedHintsPerPuzzle: Record<string, number>
+  deliveredStoryItems: Record<string, true>
+  notifications: Record<string, boolean>
 }
 
 // Story Validation Types
+export interface StoryResponse {
+  messageId?: string
+  nextTurn?: number
+  text?: string | string[]
+  mediaId?: string | string[]
+  evidenceText?: string | string[]
+  evidenceMediaId?: string | string[]
+}
+
 export interface StoryEvent {
   id?: string
   type?: string
   turnId?: number
+  closesCase?: boolean
   triggerAfter?: string | null
   triggerContactId?: string
+  preQuestion?: string
+  maxAttempts?: number
+  penaltySeconds?: number
+  fallbacks?: string[]
+  hints?: string[]
+  triggerRandom?: boolean
+  probability?: number
+  notification?: {
+    notificationContact?: string
+    notificationMessage?: string
+  }
   messages?: string[]
   mediaId?: string | string[]
   solution?: {
-    response?: {
-      messageId?: string
-      nextTurn?: number
-      mediaId?: string | string[]
-    }
+    keywords?: string[]
+    response?: StoryResponse
   }
 }
 
 export interface StoryContact {
   id?: string
+  initialMessage?: string
   timeline?: StoryEvent[]
 }
 
-export interface NarrativeMessageItem {
+export type ContactGameData = StoryContact & { id: string }
+
+export interface NarrativeDelivery {
   eventId: string
   targetContactId: string
-  kind: 'message'
-  deliveryId: string
-  index: number
-  content: string
+  messages: MessageData[]
+  media: MessageData[]
+  documentIds: string[]
+  deliveryIds: string[]
 }
 
-export interface NarrativeMediaItem {
-  eventId: string
-  targetContactId: string
-  kind: 'media'
-  deliveryId: string
-  mediaId: string
+export type ParsedAnswer = {
+  turnId: number
+  answer: string
 }
 
-export interface NarrativeEventProjection {
-  eventId: string
-  targetContactId: string
-  messages: NarrativeMessageItem[]
-  media: NarrativeMediaItem[]
+export type SubmissionStatus = typeof STATUS_TYPES[keyof typeof STATUS_TYPES]
+export type SubmissionFailureStatus = Exclude<
+  SubmissionStatus,
+  typeof STATUS_TYPES.success
+>
+
+export type SubmissionResult =
+  | {
+    status: SubmissionFailureStatus
+    text: string
+  }
+  | {
+    status: typeof STATUS_TYPES.success
+    responseMessageId: string
+    responseMessages: MessageData[]
+    nextTurn: number
+    closesCase: boolean
+    documentIds: string[]
+    notification?: {
+      contactId: string
+      message: string
+    }
+    triggeredNarratives: NarrativeDelivery[]
+  }
+
+export interface AnswerEvaluationContext {
+  currentGlobalTurn: number
+  puzzleStatus?: Pick<PuzzleStatus, 'failedAttempts' | 'lockedUntil'>
+  now?: number
 }
 
-export type NarrativeScheduleOptions = {
-  includeTurnStart?: boolean
-  includeTriggered?: boolean
-  guardRoute?: boolean
-  delayOffsetSeconds?: number
+export type GameEngineResult = SubmissionResult & {
+  failedAttempts?: number
+  lockedUntil?: number | null
 }
 
 // Component Types
@@ -139,36 +187,4 @@ export interface FullscreenMediaModalEmits {
   (event: 'zoom-out'): void
   (event: 'reset-zoom'): void
   (event: 'start-drag', eventData: MouseEvent | TouchEvent): void
-}
-
-export interface MessageQueueDependencies {
-  contactId: ComputedRef<string>
-  addMessage: (contactId: string, message: any) => void
-  addDelayedMessage: (contactId: string, messageData: MessageData, delaySeconds: number) => void
-  unlockDocuments: (ids: string[]) => void
-  findMediaArray: (mediaIds: string | string[]) => any[]
-  show: (message: string, contact?: string) => void
-  getPuzzleForTurn: (contactId: string, turn: number) => any
-  isPreQuestionShown: (key: string) => boolean
-  setPreQuestionShown: (key: string, shown: boolean) => void
-  currentTurn: ComputedRef<number>
-}
-
-export interface ContactLoaderDependencies {
-  contactId: ComputedRef<string>
-  contact: ComputedRef<any>
-  messages: ComputedRef<any[]>
-  state: any
-  addMessage: (contactId: string, message: any) => void
-  addDelayedMessage: (contactId: string, messageData: MessageData, delaySeconds: number) => void
-  unlockDocuments: (ids: string[]) => void
-  findMediaArray: (mediaIds: string | string[]) => any[]
-  getPuzzleForTurn: (contactId: string, turn: number) => any
-  isNarrativeShown: (key: string) => boolean
-  setNarrativeShown: (key: string) => void
-  isPreQuestionShown: (key: string) => boolean
-  setPreQuestionShown: (key: string, shown: boolean) => void
-  getCurrentTurnForContact: (contactId: string) => number
-  isTyping: Ref<boolean>
-  isContactActive?: (contactId: string) => boolean
 }

@@ -1,7 +1,7 @@
 <template>
   <div class="chat-room">
     <!-- Chat Header -->
-    <AppHeader show-left-button left-icon="fas fa-chevron-left" show-hint-button :hint-enabled="isHintAvailable"
+    <AppHeader show-left-button left-icon="fas fa-chevron-left" :show-hint-button="Boolean(currentPuzzle) && !state.completed" :hint-enabled="isHintAvailable"
       @left-click="goBack" @hint-click="requestHint">
       <router-link :to="`/profile/${contactId}`" class="contact-info">
         <Avatar :src="contact?.avatar!" :alt="contact?.name" class="avatar" />
@@ -14,18 +14,16 @@
     <!-- Messages -->
     <div class="messages-area" ref="messagesContainer">
       <div v-if="messages.length === 0" class="empty-state">
-        <div class="empty-emoji"><i class="fas fa-search"></i></div>
         <p>Ancora nessun messaggio</p>
-        <p class="hint">Digita la tua risposta per iniziare</p>
-        <p class="format">Esempio: <code>T1: Blue eagle</code></p>
       </div>
-      <MessageBubble v-for="msg in messages" :key="msg.id" :content="msg.content" :sender="msg.sender"
+      <MessageBubble v-for="msg in displayedMessages" :key="msg.id" :content="msg.content" :sender="msg.sender"
         :timestamp="msg.timestamp" :media="msg.media" @openFullscreen="openFullscreen" />
       <TypingIndicator v-if="isTyping" />
     </div>
 
     <!-- Input -->
-    <ChatInput :is-cooldown="isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
+    <p v-if="state.completed && !isTyping" class="case-status" role="status">Caso chiuso</p>
+    <ChatInput v-else-if="!state.completed" :turn="currentTurn" :is-cooldown="isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
       @send="handleSendMessage" :disabled="isTyping" />
 
     <!-- Fullscreen Media Modal -->
@@ -44,166 +42,71 @@ import ChatInput from '../components/ui/ChatInput.vue'
 import FullscreenMediaModal from '../components/ui/FullscreenMediaModal.vue'
 import MessageBubble from '../components/ui/MessageBubble.vue'
 import TypingIndicator from '../components/ui/TypingIndicator.vue'
-import { useContactLoader } from '../composables/useContactLoader'
-import { useDocuments } from '../composables/useDocuments'
-import { useGameEngine } from '../composables/useGameEngine'
+import { useGameSession } from '../composables/useGameSession'
 import { useImageViewer } from '../composables/useImageViewer'
-import { useMessageQueue } from '../composables/useMessageQueue'
-import { useNotification } from '../composables/useNotification'
-import { useSaveManager } from '../composables/useSaveManager'
 import { createSubmissionGate } from '../utils/submissionGate'
 import registry from '../data/registry.json'
-import type { MessageData } from '../types'
 
 
 const props = defineProps<{ id: string }>()
 
 const router = useRouter()
-const { state, getMessages, addMessage, isLocked, getLockedUntil, setPreQuestionShown, isPreQuestionShown, markMessagesAsRead, getUsedHintsForPuzzle, useHint, isNarrativeShown, setNarrativeShown } = useSaveManager()
-const { parseInput, getPuzzleForTurn } = useGameEngine()
-const { show } = useNotification()
-const { getDocumentById, unlockDocuments } = useDocuments()
+const {
+  state,
+  getMessages,
+  initializeContact,
+  submitAnswer,
+  useHint,
+  getPuzzleForTurn,
+  getPuzzleStatus,
+  getUsedHintsForPuzzle,
+  markContactRead,
+  getLockedUntil
+} = useGameSession()
 const { fullscreenMedia, imageElement, imageTransform, openFullscreen, closeFullscreen, zoomIn, zoomOut, resetZoom, startDrag, zoomLevel } = useImageViewer()
 
-
-const contactData = ref<any>(null)
 const isTyping = ref(false)
 const messagesContainer = ref<HTMLElement | null>(null)
 const cooldownCountdown = ref(0)
 const reactiveTimer = ref(0)
 const isMessageSending = ref(false)
 const submissionGate = createSubmissionGate()
+let cooldownInterval: ReturnType<typeof setInterval> | null = null
 
 const contactId = computed(() => props.id)
-const contact = computed(() => registry.find((c: any) => c.id === contactId.value))
+const contact = computed(() => registry.find(c => c.id === contactId.value))
 const messages = computed(() => getMessages(contactId.value))
-const currentTurn = computed(() => getCurrentTurnForContact(contactId.value))
+const visibleMessageCount = ref<number | null>(null)
+const displayedMessages = computed(() => visibleMessageCount.value === null
+  ? messages.value
+  : messages.value.slice(0, visibleMessageCount.value))
+let typingTimer: ReturnType<typeof setTimeout> | undefined
+const currentTurn = computed(() => state.currentGlobalTurn)
 
 const currentPuzzle = computed(() => {
-  if (!contactData.value) return null
   return getPuzzleForTurn(contactId.value, currentTurn.value)
 })
 
 const isHintAvailable = computed(() => {
-  if (!currentPuzzle.value || !currentPuzzle.value.hints || currentPuzzle.value.hints.length === 0) {
+  if (state.completed || isTyping.value || !currentPuzzle.value || !currentPuzzle.value.hints || currentPuzzle.value.hints.length === 0) {
     return false
   }
-  const puzzleKey = `${contactId.value}_${currentTurn.value}`
-  const usedHints = getUsedHintsForPuzzle(puzzleKey)
+  const usedHints = getUsedHintsForPuzzle(contactId.value, currentTurn.value)
   return usedHints < currentPuzzle.value.hints.length
 })
 
 const isCooldown = computed(() => {
   reactiveTimer.value
-  const key = `${contactId.value}_${currentTurn.value}`
-  const status = state.puzzleStatus[key]
+  const status = getPuzzleStatus(contactId.value, currentTurn.value)
   if (!status || !status.lockedUntil) return false
   return Date.now() < status.lockedUntil
-})
-
-const getCurrentTurnForContact = (contactId: string): number => {
-  const messages = getMessages(contactId)
-  let highestCompletedTurn = 0
-
-  messages.forEach((message: any) => {
-    if (message.id?.startsWith('msg_turn') && message.id?.endsWith('_success')) {
-      const match = message.id.match(/msg_turn(\d+)_success/)
-      if (match) {
-        const turnNumber = parseInt(match[1])
-        highestCompletedTurn = Math.max(highestCompletedTurn, turnNumber)
-      }
-    }
-  })
-
-  const nextTurn = highestCompletedTurn + 1
-  return Math.max(state.currentGlobalTurn, nextTurn)
-}
-
-const findMedia = (mediaId: string) => {
-  return getDocumentById(mediaId)
-}
-
-const findMediaArray = (mediaIds: string | string[]) => {
-  const ids = Array.isArray(mediaIds) ? mediaIds : [mediaIds]
-  return ids.map(id => findMedia(id)).filter(Boolean)
-}
-
-const addDelayedMessage = (contactId: string, messageData: MessageData, delaySeconds: number = 2) => {
-  const addMsg = () => {
-    addMessage(contactId, {
-      ...messageData,
-      timestamp: Date.now()
-    })
-  }
-  if (delaySeconds === 0) {
-    addMsg()
-  } else {
-    setTimeout(addMsg, delaySeconds * 1000)
-  }
-}
-
-// Initialize message queue composable
-const messageQueue = useMessageQueue({
-  contactId,
-  addMessage,
-  addDelayedMessage,
-  unlockDocuments,
-  findMediaArray,
-  show,
-  getPuzzleForTurn,
-  isPreQuestionShown,
-  setPreQuestionShown,
-  currentTurn
-})
-
-// Initialize contact loader composable
-const contactLoader = useContactLoader({
-  contactId,
-  contact,
-  messages,
-  state,
-  addMessage,
-  addDelayedMessage,
-  unlockDocuments,
-  findMediaArray,
-  getPuzzleForTurn,
-  isNarrativeShown,
-  setNarrativeShown,
-  isPreQuestionShown,
-  setPreQuestionShown,
-  getCurrentTurnForContact,
-  isTyping,
-  isContactActive: (id: string) => id === contactId.value
 })
 
 const requestHint = () => {
   if (!isHintAvailable.value || !currentPuzzle.value) return
 
-  const puzzleKey = `${contactId.value}_${currentTurn.value}`
-  const usedHints = getUsedHintsForPuzzle(puzzleKey)
-  const hintText = currentPuzzle.value.hints[usedHints]
-
-  if (hintText) {
-    addDelayedMessage(contactId.value, {
-      id: `msg_hint_${puzzleKey}_${usedHints}`,
-      content: hintText,
-      sender: 'contact'
-    }, 0)
-
-    useHint(puzzleKey)
-
-    isTyping.value = false
-    setTimeout(() => {
-      scrollToBottom()
-    }, 1000)
-  }
-}
-
-const loadContactData = () => {
-  const loadedData = contactLoader.loadContactData()
-  if (loadedData) {
-    contactData.value = loadedData
-  }
+  useHint(contactId.value, currentTurn.value)
+  scrollToBottom()
 }
 
 const updateCooldownTimer = () => {
@@ -227,116 +130,83 @@ const handleAutoSolve = async (event: Event) => {
   const answer = (event as CustomEvent<{ answer?: unknown }>).detail?.answer
   if (typeof answer !== 'string' || !answer.trim()) return
 
-  const puzzleKey = `${contactId.value}_${currentTurn.value}`
-  const needsPreQuestion = Boolean(
-    currentPuzzle.value?.preQuestion && !isPreQuestionShown(puzzleKey)
-  )
-
   await handleSendMessage(answer)
-
-  if (needsPreQuestion) {
-    await handleSendMessage(answer)
-  }
 }
 
-const handleSendMessage = async (userMsg: string) => {
+const handleSendMessage = (userMsg: string) => {
   const submittedContactId = contactId.value
-  const submittedTurn = currentTurn.value
 
-  if (!userMsg.trim() || isCooldown.value || !submissionGate.tryStart()) return
+  if (state.completed || !userMsg.trim() || isCooldown.value || !submissionGate.tryStart()) return
 
-  messageQueue.addUserMessage(userMsg)
   isMessageSending.value = true
   isTyping.value = true
 
-  try {
-    await new Promise(resolve => setTimeout(resolve, 1500))
+  const firstNewMessage = messages.value.length
+  submitAnswer(submittedContactId, userMsg)
+  visibleMessageCount.value = firstNewMessage +
+    (messages.value[firstNewMessage]?.sender === 'user' ? 1 : 0)
+  typingTimer = setTimeout(stopTyping, 1500)
+  scrollToBottom()
+}
 
-    // A route or turn change while waiting invalidates this submission.
-    if (submittedContactId !== contactId.value || submittedTurn !== currentTurn.value) return
+function stopTyping() {
+  clearTimeout(typingTimer)
+  visibleMessageCount.value = null
+  isTyping.value = false
+  isMessageSending.value = false
+  submissionGate.finish()
+  scrollToBottom()
+}
 
-    const result = parseInput(submittedContactId, userMsg)
+watch(() => messages.value.length, () => {
+  markContactRead(contactId.value)
+  scrollToBottom()
+})
 
-    messageQueue.addMainResponse(result)
+watch([contactId, () => state.chatHistories], () => {
+  stopTyping()
+  initializeContact(contactId.value)
+  markContactRead(contactId.value)
+}, { immediate: true })
 
-    messageQueue.queueTextMessages(result.textMessages)
-    messageQueue.queueSuccessMedia(result.successMedia)
-    messageQueue.queueMediaMessages(result.mediaId)
-    messageQueue.queueEvidenceText(result.evidenceText)
-    messageQueue.queueEvidenceMessages(result.evidenceTextMessages)
-    const narrativeStartDelay = messageQueue.getCounter()
-    const narrativeSchedule = contactLoader.scheduleTriggeredNarratives(contactData.value, narrativeStartDelay)
-    messageQueue.setCounter(Math.max(narrativeStartDelay, narrativeSchedule.delaySeconds))
-
-    const totalMessageDelay = messageQueue.calculateTotalDelay(result)
-
-    setTimeout(() => {
-      if (submittedContactId === contactId.value) isTyping.value = false
-    }, totalMessageDelay)
-
-    if (result.status === 'success') {
-      messageQueue.handleSuccessActions(result, totalMessageDelay)
-    } else {
-      messageQueue.handleFailureActions(result)
-    }
-
-    scrollToBottom()
-  } finally {
-    submissionGate.finish()
-    isMessageSending.value = false
+const stopCooldownTimer = () => {
+  if (cooldownInterval) {
+    clearInterval(cooldownInterval)
+    cooldownInterval = null
   }
 }
 
-
-watch(() => messages.value.length, scrollToBottom)
-
-watch(contactId, () => {
-  loadContactData()
-}, { immediate: true })
-
-watch(isCooldown, (val) => {
-  if (val) {
-    updateCooldownTimer()
-    const interval = setInterval(() => {
-      reactiveTimer.value = Date.now()
-      if (!isCooldown.value) {
-        clearInterval(interval)
-        cooldownCountdown.value = 0
-      } else {
-        updateCooldownTimer()
-      }
-    }, 100)
+const startCooldownTimer = () => {
+  stopCooldownTimer()
+  if (!isCooldown.value) {
+    cooldownCountdown.value = 0
+    return
   }
-})
 
-watch(currentTurn, (newTurn) => {
-  if (newTurn > 1 && !isMessageSending.value) {
-    contactLoader.scheduleNarratives(contactData.value, newTurn, { guardRoute: true })
-  }
-})
+  updateCooldownTimer()
+  cooldownInterval = setInterval(() => {
+    reactiveTimer.value = Date.now()
+    if (!isCooldown.value) {
+      stopCooldownTimer()
+      cooldownCountdown.value = 0
+    } else {
+      updateCooldownTimer()
+    }
+  }, 100)
+}
+
+watch([isCooldown, currentTurn], startCooldownTimer, { immediate: true })
 
 
 onMounted(() => {
   scrollToBottom()
-  markMessagesAsRead(contactId.value)
-
-  if (isCooldown.value) {
-    updateCooldownTimer()
-    const interval = setInterval(() => {
-      reactiveTimer.value = Date.now()
-      if (!isCooldown.value) {
-        clearInterval(interval)
-        cooldownCountdown.value = 0
-      } else {
-        updateCooldownTimer()
-      }
-    }, 100)
-  }
 
   window.addEventListener('debug-auto-solve', handleAutoSolve)
 })
 
 onUnmounted(() => {
+  clearTimeout(typingTimer)
+  stopCooldownTimer()
   window.removeEventListener('debug-auto-solve', handleAutoSolve)
 })
 
@@ -347,17 +217,13 @@ onUnmounted(() => {
 .chat-room {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - var(--debug-menu-height, 0px));
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  background: #ece5dd;
+  width: 100%;
+  background: var(--phone-paper);
   overflow: hidden;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: var(--debug-menu-height, 0px);
   overscroll-behavior: none;
-  touch-action: pan-y;
 }
 
 .contact-info {
@@ -365,9 +231,9 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.75rem;
   text-decoration: none;
-  color: white;
+  color: inherit;
   flex: 1;
-  margin-left: 3em;
+  min-width: 0;
 }
 
 .avatar {
@@ -387,15 +253,10 @@ onUnmounted(() => {
   font-size: 1rem;
 }
 
-.contact-status {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
 .messages-area {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem 0.75rem;
+  padding: 1rem clamp(0.75rem, 4vw, 2rem);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -415,46 +276,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: #999;
+  color: var(--phone-muted);
 }
 
-.empty-emoji {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
-.empty-state p {
-  margin: 0.25rem 0;
-  text-align: center;
-}
-
-.hint {
-  font-size: 0.85rem;
-}
-
-.format {
-  font-size: 0.8rem;
-  margin-top: 0.5rem;
-}
-
-code {
-  background: rgba(0, 0, 0, 0.1);
-  padding: 0.2rem 0.4rem;
-  border-radius: 3px;
-  font-size: 0.75rem;
-}
-
-@keyframes bounce {
-
-  0%,
-  80%,
-  100% {
-    opacity: 0.5;
-  }
-
-  40% {
-    opacity: 1;
-  }
-}
 </style>

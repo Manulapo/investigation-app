@@ -16,8 +16,9 @@ import ginoData from './contacts/gino.json'
 import luisData from './contacts/luis.json'
 import slickData from './contacts/slick.json'
 import bankData from './contacts/bank.json'
+import type { StoryContact } from '../types'
 
-export const contactDataMap: Record<string, any> = {
+export const contactDataMap: Record<string, StoryContact> = {
   robert: robertData,
   beatrice: beatriceData,
   edgar: edgarData,

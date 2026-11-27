@@ -12,16 +12,15 @@
       <div class="phone-icon">
         <i class="fas fa-phone"></i>
       </div>
-      <h1>Componi Numero</h1>
-      <p>Inserisci il numero da chiamare</p>
+
       
       <div class="number-display">
         {{ phoneNumber || '—' }}
       </div>
 
       <Keypad 
-        show-letters
         action-icon="fas fa-phone"
+        action-label="Chiama"
         action-button-class="call-btn"
         :action-disabled="!phoneNumber"
         @digit="addDigit"
@@ -50,7 +49,7 @@
       <p>{{ contactName }} non risponde</p>
       
       <button class="back-to-dialer-btn" @click="resetDialer">
-        Torna al Dialer
+        Torna al tastierino
       </button>
     </div>
 
@@ -75,14 +74,14 @@
       
       <button class="back-to-dialer-btn" @click="resetDialer">
       <i class="fas fa-phone"></i>
-        Torna al Dialer
+        Torna al tastierino
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Keypad from '../components/ui/Keypad.vue'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -96,18 +95,21 @@ const emit = defineEmits<{
   dial: [number: string]
 }>()
 
+let redirectTimer: ReturnType<typeof setTimeout> | undefined
+
 // Watch for call accepted status and navigate to chat
 watch(callStatus, (newStatus) => {
   if (newStatus === 'accepted' && acceptedContactId.value) {
     // Wait 2 seconds to show the "Call Accepted" screen, then navigate
-    setTimeout(() => {
+    redirectTimer = setTimeout(() => {
       router.push({ name: 'chat', params: { id: acceptedContactId.value } })
-      // Reset after navigation
-      setTimeout(() => {
-        resetDialer()
-      }, 100)
     }, 2000)
   }
+})
+
+onUnmounted(() => {
+  clearTimeout(redirectTimer)
+  resetCall()
 })
 
 function addDigit(digit: number) {
@@ -133,22 +135,19 @@ function resetDialer() {
 }
 
 function goBack() {
-  router.back()
+  router.push('/')
 }
 </script>
 
 <style scoped lang="scss">
 .phone-dialer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: var(--debug-menu-height, 0px);
   width: 100%;
-  height: calc(100vh - var(--debug-menu-height, 0px));
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  background: white;
-  z-index: 9999;
+  background: var(--phone-paper);
+
 }
 
 .dialer-container {
@@ -156,10 +155,10 @@ function goBack() {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 2rem 1rem;
-  background: white;
-  border-radius: 0;
+  justify-content: safe center;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+  background: var(--phone-paper);
   text-align: center;
   max-width: 100%;
   width: 100%;
@@ -167,11 +166,11 @@ function goBack() {
 
 .phone-icon {
   font-size: 3rem;
-  color: #075e54;
+  color: var(--phone-accent);
   margin-bottom: 1rem;
 
   &.dialing {
-    color: #075e54;
+    color: var(--phone-accent);
     animation: pulse-icon 1.5s ease-in-out infinite;
   }
 
@@ -222,8 +221,8 @@ p {
 .spinner {
   width: 50px;
   height: 50px;
-  border: 4px solid #f3f3f3;
-  border-top: 4px solid #075e54;
+  border: 2px solid var(--phone-line);
+  border-top: 2px solid var(--phone-accent);
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 2rem 0;
@@ -237,7 +236,7 @@ p {
 .back-to-dialer-btn {
   margin-top: 2rem;
   padding: 0.75rem 2rem;
-  background: #075e54;
+  background: var(--phone-accent);
   color: white;
   border: none;
   border-radius: 8px;
@@ -247,7 +246,7 @@ p {
   transition: all 0.2s;
 
   &:hover {
-    background: #064d44;
+    background: var(--phone-accent-hover);
     transform: scale(1.05);
   }
 

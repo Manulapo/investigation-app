@@ -43,18 +43,18 @@ Puzzle answers are checked against the keywords configured for each puzzle. Inco
 ### Requirements
 
 - Node.js
-- npm
+- pnpm 10.17.1
 
 ### Install dependencies
 
 ```bash
-npm install
+pnpm install
 ```
 
 ### Start the development server
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Vite will print the local development URL in the terminal.
@@ -62,7 +62,7 @@ Vite will print the local development URL in the terminal.
 ### Build for production
 
 ```bash
-npm run build
+pnpm run build
 ```
 
 The build validates the story dependency graph before bundling.
@@ -70,28 +70,28 @@ The build validates the story dependency graph before bundling.
 ### Verification
 
 ```bash
-npm test
-npm run typecheck
-npm run lint
-npm run validate:story
+pnpm test
+pnpm run typecheck
+pnpm run lint
+pnpm run validate:story
 ```
 
 ### Preview the production build
 
 ```bash
-npm run preview
+pnpm run preview
 ```
 
 ### Run linting
 
 ```bash
-npm run lint
+pnpm run lint
 ```
 
 ### Deploy to GitHub Pages
 
 ```bash
-npm run deploy
+pnpm run deploy
 ```
 
 The Vite base path is configured as `/investigation-app/`, so deployments currently expect the application to be served from that repository path.
@@ -126,4 +126,4 @@ The side menu includes controls to lock the phone and reset the game. Clearing t
 - Add or edit contacts in `src/data/contacts/` and register their metadata in `src/data/registry.json`.
 - Add evidence metadata to `src/data/documents.json` and place the corresponding files under `public/assets/`.
 - Keep asset paths aligned with the `/investigation-app/` deployment base path.
-- Keep story links source-scoped with `triggerContactId`; `npm run validate:story` checks for missing message IDs and orphaned narrative triggers.
+- Keep story links source-scoped with `triggerContactId`; `pnpm run validate:story` checks for missing message IDs and orphaned narrative triggers.

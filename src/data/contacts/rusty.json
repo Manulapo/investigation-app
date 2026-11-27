@@ -58,6 +58,7 @@
     {
       "id": "event_rusty_3",
       "turnId": 31,
+      "closesCase": true,
       "type": "puzzle",
       "preQuestion": "Adesso dovreste avere abbastanza prove per spiegare esattamente come è andata la serata, voglio per filo e per segno quello che è successo. Voglio sapere chi ha ucciso Elias Thorne!",
       "maxAttempts": 3,

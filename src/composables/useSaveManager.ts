@@ -1,165 +1,133 @@
 import { reactive, watch } from 'vue'
-import type { Message, ContactHistory, PuzzleStatus, GameState } from '../types'
-import { useDocuments } from './useDocuments'
+import type { ContactHistory, GameState, Message, MessageData, PuzzleStatus } from '../types'
+import allDocuments from '../data/documents.json'
+import { LOCAL_STORAGE_KEYS } from './constants'
 
-const STORAGE_KEY = 'project_detective_save_v1'
-
-const defaultState = {
+const createDefaultState = (): GameState => ({
+  version: 3,
   currentGlobalTurn: 1,
-  chatHistories: {} as Record<string, ContactHistory>,
-  puzzleStatus: {} as Record<string, PuzzleStatus>,
-  phoneUnlockedContacts: [] as string[],
+  completed: false,
+  unlockedDocumentIds: allDocuments.filter(document => document.initial).map(document => document.id),
+  chatHistories: {},
+  puzzleStatus: {},
+  phoneUnlockedContacts: [],
   totalHintsUsed: 0,
-  usedHintsPerPuzzle: {} as Record<string, number>,
-  shownNarratives: {} as Record<string, boolean>
+  usedHintsPerPuzzle: {},
+  deliveredStoryItems: {},
+  notifications: {}
+})
+
+const load = (): GameState => {
+
+  try {
+    const raw = localStorage.getItem(LOCAL_STORAGE_KEYS.save)
+    if (!raw) return createDefaultState()
+
+    const loaded = JSON.parse(raw) as Partial<GameState>
+    if (loaded.version !== 3) return createDefaultState()
+
+    return {
+      ...createDefaultState(),
+      ...loaded,
+      version: 3,
+      chatHistories: loaded.chatHistories || {},
+      puzzleStatus: loaded.puzzleStatus || {},
+      phoneUnlockedContacts: loaded.phoneUnlockedContacts || [],
+      totalHintsUsed: loaded.totalHintsUsed || 0,
+      usedHintsPerPuzzle: loaded.usedHintsPerPuzzle || {},
+      deliveredStoryItems: loaded.deliveredStoryItems || {},
+      notifications: loaded.notifications || {}
+    }
+  } catch {
+    return createDefaultState()
+  }
 }
 
 const state = reactive(load())
-
-function load() {
+const legacyRestart = (() => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const loaded = JSON.parse(raw)
-      // Ensure puzzleStatus exists for backwards compatibility
-      if (!loaded.puzzleStatus) {
-        loaded.puzzleStatus = {}
-      }
-      // Ensure phoneUnlockedContacts exists for backwards compatibility
-      if (!loaded.phoneUnlockedContacts) {
-        loaded.phoneUnlockedContacts = []
-      }
-      // Ensure hint tracking exists for backwards compatibility
-      if (loaded.totalHintsUsed === undefined) {
-        loaded.totalHintsUsed = 0
-      }
-      if (!loaded.usedHintsPerPuzzle) {
-        loaded.usedHintsPerPuzzle = {}
-      }
-      // Ensure narrative tracking exists for backwards compatibility
-      if (!loaded.shownNarratives) {
-        loaded.shownNarratives = {}
-      }
-      return loaded
-    }
-  } catch (e) {
-    // Fall back to a fresh state when saved data is malformed.
+    return !localStorage.getItem(LOCAL_STORAGE_KEYS.save) &&
+      ['project_detective_save_v1', 'save', 'investigation_unlocked_documents']
+        .some(key => localStorage.getItem(key) !== null)
+  } catch {
+    return false
   }
-  return { ...defaultState }
-}
+})()
 
-watch(state, (val) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(val))
-}, { deep: true })
+watch(state, value => {
+  try {
+    localStorage.setItem(LOCAL_STORAGE_KEYS.save, JSON.stringify(value))
+  } catch {
+    // Persistence is optional in non-browser/test environments.
+  }
+}, { deep: true, immediate: true })
+
+const createPuzzleStatus = (): PuzzleStatus => ({
+  failedAttempts: 0,
+  lockedUntil: null,
+  preQuestionShown: false
+})
 
 export function useSaveManager() {
-  function addMessage(contactId: string, msg: Message) {
+  function addMessage(contactId: string, message: MessageData | Message) {
     if (!state.chatHistories[contactId]) state.chatHistories[contactId] = []
-    // User messages are always read
-    const messageWithReadStatus = {
-      ...msg,
-      isRead: msg.sender === 'user' ? true : (msg.isRead ?? true)
-    }
-    state.chatHistories[contactId].push(messageWithReadStatus)
+
+    const messageWithTimestamp = 'timestamp' in message
+      ? message
+      : { ...message, timestamp: Date.now() }
+
+    state.chatHistories[contactId].push({
+      ...messageWithTimestamp,
+      isRead: message.sender === 'user' ? true : (message.isRead ?? true)
+    })
   }
 
-  function getMessages(contactId: string) {
+  function getMessages(contactId: string): ContactHistory {
     return state.chatHistories[contactId] || []
   }
 
   function getPuzzleStatus(key: string): PuzzleStatus {
-    if (!state.puzzleStatus[key]) {
-      state.puzzleStatus[key] = { failedAttempts: 0, lockedUntil: null, preQuestionShown: false }
-    }
+    if (!state.puzzleStatus[key]) state.puzzleStatus[key] = createPuzzleStatus()
     return state.puzzleStatus[key]
   }
 
-  function incrementFailed(key: string) {
-    const status = getPuzzleStatus(key)
-    status.failedAttempts++
-    return status.failedAttempts
+  function setPuzzleStatus(key: string, status: Partial<PuzzleStatus>) {
+    Object.assign(getPuzzleStatus(key), status)
   }
 
-  function resetFailed(key: string) {
-    const status = getPuzzleStatus(key)
-    status.failedAttempts = 0
+  function getLockedUntil(key: string) {
+    return getPuzzleStatus(key).lockedUntil
   }
 
-  function setLockUntil(key: string, untilTs: number) {
-    const status = getPuzzleStatus(key)
-    status.lockedUntil = untilTs
-    status.failedAttempts = 0
+  function isPreQuestionShown(key: string) {
+    return getPuzzleStatus(key).preQuestionShown
   }
 
-  function isPreQuestionShown(key: string): boolean {
-    const status = getPuzzleStatus(key)
-    return status.preQuestionShown
+  function setPreQuestionShown(key: string, shown = true) {
+    getPuzzleStatus(key).preQuestionShown = shown
   }
 
-  function setPreQuestionShown(key: string, shown: boolean = true) {
-    const status = getPuzzleStatus(key)
-    status.preQuestionShown = shown
+  function advanceTurn(nextTurn: number) {
+    state.currentGlobalTurn = Math.max(state.currentGlobalTurn, nextTurn)
   }
 
-  function isLocked(key: string): boolean {
-    const status = getPuzzleStatus(key)
-    if (!status.lockedUntil) return false
-    return Date.now() < status.lockedUntil
+  function markStoryItemDelivered(deliveryId: string) {
+    state.deliveredStoryItems[deliveryId] = true
   }
 
-  function getLockedUntil(key: string): number | null {
-    const status = getPuzzleStatus(key)
-    return status.lockedUntil
-  }
-
-  function advanceTurn(next: number) {
-    state.currentGlobalTurn = Math.max(state.currentGlobalTurn, next)
-  }
-
-  function setLevel(level: number) {
-    if (!Number.isFinite(level)) return
-    state.currentGlobalTurn = Math.max(1, Math.floor(level))
-  }
-
-  function resetProgressForDebug(level: number) {
-    setLevel(level)
-    state.chatHistories = {}
-    state.puzzleStatus = {}
-    state.phoneUnlockedContacts = []
-    state.totalHintsUsed = 0
-    state.usedHintsPerPuzzle = {}
-    state.shownNarratives = {}
-
-    if ('hasNotification' in state) {
-      delete (state as any).hasNotification
-    }
-
-    const { resetDocuments } = useDocuments()
-    resetDocuments()
+  function isStoryItemDelivered(deliveryId: string) {
+    return state.deliveredStoryItems[deliveryId] === true
   }
 
   function markMessagesAsRead(contactId: string) {
-    const messages = getMessages(contactId)
-    messages.forEach((msg: Message) => {
-      if (msg.sender === 'contact' && !msg.isRead) {
-        msg.isRead = true
-      }
+    getMessages(contactId).forEach(message => {
+      if (message.sender === 'contact') message.isRead = true
     })
-  }
-
-  function getUnreadCount(contactId: string): number {
-    if (!state.hasNotification) {
-      state.hasNotification = {}
-    }
-    const count = state.hasNotification[contactId] ? 1 : 0
-    return count
+    state.notifications[contactId] = false
   }
 
   function setNotificationForContact(contactId: string) {
-    if (!state.hasNotification) {
-      state.hasNotification = {}
-    }
-    state.hasNotification[contactId] = true
+    state.notifications[contactId] = true
   }
 
   function unlockContactByPhone(contactId: string) {
@@ -168,71 +136,39 @@ export function useSaveManager() {
     }
   }
 
-  function isContactUnlockedByPhone(contactId: string): boolean {
-    return state.phoneUnlockedContacts.includes(contactId)
-  }
-
-  function getUsedHintsForPuzzle(puzzleKey: string): number {
+  function getUsedHintsForPuzzle(puzzleKey: string) {
     return state.usedHintsPerPuzzle[puzzleKey] || 0
   }
 
-  function useHint(puzzleKey: string) {
-    if (!state.usedHintsPerPuzzle[puzzleKey]) {
-      state.usedHintsPerPuzzle[puzzleKey] = 0
-    }
-    state.usedHintsPerPuzzle[puzzleKey]++
+  function recordHint(puzzleKey: string) {
+    state.usedHintsPerPuzzle[puzzleKey] = getUsedHintsForPuzzle(puzzleKey) + 1
     state.totalHintsUsed++
   }
 
-  function isNarrativeShown(narrativeId: string): boolean {
-    return state.shownNarratives[narrativeId] === true
-  }
-
-  function setNarrativeShown(narrativeId: string, shown: boolean = true) {
-    state.shownNarratives[narrativeId] = shown
-  }
-
-  function resetChatHistories() {
-    state.chatHistories = {}
-    state.puzzleStatus = {}
-  }
-
-  function resetAll() {
-    Object.keys(state).forEach(k => delete (state as any)[k])
-    const fresh = JSON.parse(JSON.stringify(defaultState))
-    Object.assign(state, fresh)
-    localStorage.removeItem(STORAGE_KEY)
-
-    // Reset documents to initial state
-    const { resetDocuments } = useDocuments()
-    resetDocuments()
-
-    location.reload()
+  function resetState(level = 1) {
+    Object.assign(state, createDefaultState(), {
+      currentGlobalTurn: Math.max(1, Math.floor(Number.isFinite(level) ? level : 1))
+    })
   }
 
   return {
     state,
+    legacyRestart,
     addMessage,
     getMessages,
     getPuzzleStatus,
-    incrementFailed,
-    resetFailed,
-    setLockUntil,
-    isLocked,
+    setPuzzleStatus,
     getLockedUntil,
     isPreQuestionShown,
     setPreQuestionShown,
     advanceTurn,
-    setLevel,
-    resetProgressForDebug,
+    markStoryItemDelivered,
+    isStoryItemDelivered,
     markMessagesAsRead,
+    setNotificationForContact,
     unlockContactByPhone,
-    isContactUnlockedByPhone,
     getUsedHintsForPuzzle,
-    useHint,
-    isNarrativeShown,
-    setNarrativeShown,
-    resetChatHistories,
-    resetAll
+    recordHint,
+    resetState
   }
 }

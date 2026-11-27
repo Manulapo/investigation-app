@@ -6,13 +6,13 @@
       </span>
       <span v-else>{{ num }}</span>
     </button>
-    <button class="key-btn clear-btn" @click="$emit('clear')">
+    <button class="key-btn clear-btn" aria-label="Cancella cifra" @click="$emit('clear')">
       <i class="fas fa-backspace"></i>
     </button>
     <button class="key-btn" @click="$emit('digit', 0)">
       <span class="num">0</span>
     </button>
-    <button class="key-btn" :class="actionButtonClass" @click="$emit('action')" :disabled="actionDisabled">
+    <button class="key-btn" :class="actionButtonClass" :aria-label="actionLabel" @click="$emit('action')" :disabled="actionDisabled">
       <i :class="actionIcon"></i>
     </button>
   </div>
@@ -21,6 +21,7 @@
 <script setup lang="ts">
 defineProps<{
   actionIcon?: string
+  actionLabel: string
   actionButtonClass?: string
   actionDisabled?: boolean
 }>()
@@ -37,15 +38,15 @@ defineEmits<{
 .keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1.75rem;
+  gap: clamp(0.5rem, 2.1vh, 1.1rem);
   margin-bottom: 1rem;
 
   .key-btn {
-    width: 60px;
-    height: 60px;
+    width: clamp(48px, 9vh, 68px);
+    height: clamp(48px, 9vh, 68px);
     border: none;
     border-radius: 50%;
-    background: #f5f5f5;
+    background: var(--phone-tint);
     font-size: 1.5rem;
     font-weight: 400;
     cursor: pointer;
@@ -81,29 +82,29 @@ defineEmits<{
     }
 
     &.clear-btn {
-      background: #e53935;
-      color: white;
+      background: transparent;
+      color: var(--phone-accent);
 
       &:hover {
-        background: #d32f2f;
+        background: var(--phone-tint);
       }
     }
 
     &.enter-btn {
-      background: #4caf50;
+      background: var(--phone-accent);
       color: white;
 
       &:hover {
-        background: #45a049;
+        background: var(--phone-accent-hover);
       }
     }
 
     &.call-btn {
-      background: #4caf50;
+      background: var(--phone-accent);
       color: white;
 
       &:hover:not(:disabled) {
-        background: #45a049;
+        background: var(--phone-accent-hover);
       }
 
       &:disabled {

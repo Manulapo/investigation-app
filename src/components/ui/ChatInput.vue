@@ -1,19 +1,20 @@
 <template>
     <div class="input-section">
         <div class="input-area">
-            <input v-model="inputValue" :disabled="isCooldown || isBusy || disabled" class="input-field" placeholder="Scrivi un messaggio..."
+            <input v-model="inputValue" :disabled="isCooldown" class="input-field" aria-label="Risposta all’enigma" :placeholder="`T${turn}: risposta`"
                 @keyup.enter="handleSend" />
-            <button :disabled="!inputValue || isCooldown || isBusy" class="send-btn" @click="handleSend"><i
-                    class="fas fa-paper-plane"></i></button>
+            <button :disabled="!inputValue.trim() || isCooldown || isBusy || disabled" class="send-btn" aria-label="Invia risposta" @click="handleSend"><Send :size="19" aria-hidden="true" /></button>
         </div>
-        <p v-if="isCooldown" class="cooldown-msg">⏱️ Cooldown: {{ cooldownCountdown }}s</p>
+        <p v-if="isCooldown" class="cooldown-msg">Attendi {{ cooldownCountdown }} s prima di riprovare</p>
     </div>
 </template>
 
 <script setup lang="ts">
+import { Send } from '@lucide/vue'
 import { ref } from 'vue'
 
 const props = defineProps<{
+    turn: number
     isCooldown: boolean
     isBusy?: boolean
     cooldownCountdown: number
@@ -27,7 +28,7 @@ const emit = defineEmits<{
 const inputValue = ref('')
 
 const handleSend = () => {
-    if (!inputValue.value.trim() || props.isCooldown || props.isBusy) return
+    if (!inputValue.value.trim() || props.isCooldown || props.isBusy || props.disabled) return
 
     const message = inputValue.value.trim()
     inputValue.value = ''
@@ -38,8 +39,9 @@ const handleSend = () => {
 <style scoped lang="scss">
 .input-section {
     flex-shrink: 0;
-    background: #fff;
-    border-top: 1px solid #e0e0e0;
+    background: var(--phone-surface);
+    border-top: 1px solid var(--phone-line);
+    padding-bottom: env(safe-area-inset-bottom);
     position: relative;
     z-index: 100;
 }
@@ -56,16 +58,18 @@ const handleSend = () => {
     padding: 0.65rem 1rem;
     border: 1px solid #ddd;
     border-radius: 20px;
-    font-size: 0.95rem;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 1rem;
     outline: none;
-    background: #f5f5f5;
+    background: var(--phone-paper);
     transition: border-color 0.2s;
     resize: none;
     max-height: 100px;
 
     &:focus {
-        border-color: #075e54;
-        background: #fff;
+        border-color: var(--phone-accent);
+        background: var(--phone-surface);
     }
 
     &:disabled {
@@ -75,10 +79,10 @@ const handleSend = () => {
 }
 
 .send-btn {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
-    background: #075e54;
+    background: var(--phone-accent);
     color: white;
     border: none;
     border-radius: 50%;
@@ -91,7 +95,7 @@ const handleSend = () => {
     flex-shrink: 0;
 
     &:hover:not(:disabled) {
-        background: #064e47;
+        background: var(--phone-accent-hover);
     }
 
     &:active:not(:disabled) {

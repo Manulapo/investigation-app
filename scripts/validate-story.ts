@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 import { validateStoryData } from '../src/utils/storyValidator.ts'
 
 const contactsDirectory = resolve('src/data/contacts')
+
+// Read all JSON files in the contacts directory and create a map of contact data
 const contactDataMap = Object.fromEntries(
   readdirSync(contactsDirectory)
     .filter(fileName => fileName.endsWith('.json'))

@@ -1,5 +1,5 @@
 <template>
-  <div class="contact-item" @click="$emit('select')">
+  <button type="button" class="contact-item" :class="{ unread }" @click="$emit('select')">
    <Avatar :src="contact.avatar" :alt="contact.name" class="avatar" />
     <div class="info">
       <p class="name">{{ contact.name }}</p>
@@ -7,26 +7,29 @@
     </div>
     <div class="right-section">
       <span v-if="timestamp" class="time">{{ formattedTime }}</span>
+      <span v-if="unread" class="unread-dot" role="img" aria-label="Non letta"></span>
     </div>
-  </div>
+  </button>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
 import { format } from 'date-fns'
-import { useSaveManager } from '../../composables/useSaveManager'
+import { useGameSession } from '../../composables/useGameSession'
 import { contactDataMap } from '../../data/contactDataMap'
 import Avatar from './Avatar.vue';
+import type { Contact, StoryContact } from '../../types'
 
 const props = defineProps<{
-  contact: any
+  contact: Contact
 }>()
 
 defineEmits(['select'])
 
-const { getMessages } = useSaveManager()
+const { getMessages, hasUnread } = useGameSession()
+const unread = computed(() => hasUnread(props.contact.id))
 const messages = computed(() => getMessages(props.contact.id))
-const contactData = ref<any>(null)
+const contactData = ref<StoryContact | null>(null)
 
 onMounted(() => {
   try {
@@ -74,12 +77,17 @@ const formattedTime = computed(() => {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #f0f0f0;
+  width: 100%;
+  min-height: 4.6rem;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--phone-line);
+  background: var(--phone-surface);
   cursor: pointer;
   transition: background 0.15s;
 
-  &:active {
-    background: #f5f5f5;
+  &:is(:hover, :active) {
+    background: var(--phone-paper);
   }
 }
 
@@ -104,7 +112,7 @@ const formattedTime = computed(() => {
 .preview {
   margin: 0.2rem 0 0 0;
   font-size: 0.8rem;
-  color: #999;
+  color: var(--phone-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -119,6 +127,8 @@ const formattedTime = computed(() => {
 
 .time {
   font-size: 0.75rem;
-  color: #999;
+  color: var(--phone-muted);
 }
+.unread .name { font-weight: 750; color: var(--phone-accent); }
+.unread-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--phone-accent); }
 </style>

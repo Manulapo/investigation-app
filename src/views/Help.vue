@@ -1,8 +1,7 @@
 <template>
-  <transition name="fade-page" appear>
     <div class="help-page">
     <AppHeader 
-      title="Guida al Gioco"
+      title="Guida al caso"
       show-left-button
       left-icon="fas fa-chevron-left"
       @left-click="goBack"
@@ -23,11 +22,12 @@
 
       <section>
         <h2>Contatti</h2>
-        <ul>
-          <li><strong>L'Informatore</strong>: Il tuo contatto iniziale anonimo.</li>
-          <li><strong>Il Detective</strong>: Un investigatore della polizia.</li>
-          <li><strong>Il Risolutore</strong>: L'agente finale che chiude il caso.</li>
-        </ul>
+        <p>Inizia dalla chat con Robert. Alcuni contatti si sbloccano chiamando i numeri che trovi durante l’indagine.</p>
+      </section>
+
+      <section>
+        <h2>Chiusura del caso</h2>
+        <p>Rispondi all’ultimo enigma di Rusty per leggere la conclusione. Quando appare «Caso chiuso», puoi rileggere le conversazioni e consultare le prove.</p>
       </section>
 
       <section>
@@ -45,12 +45,11 @@
         <ul>
           <li>Presta attenzione alle parole chiave nelle risposte.</li>
           <li>Se fai troppi errori, subirai un periodo di attesa.</li>
-          <li>Usa la lampadina 💡 nell'header della chat per ricevere suggerimenti.</li>
+          <li>Tocca il pulsante Suggerimento in alto nella chat per ricevere un indizio.</li>
         </ul>
       </section>
     </div>
   </div>
-  </transition>
 </template>
 
 <script setup lang="ts">
@@ -60,19 +59,20 @@ import AppHeader from '../components/layout/AppHeader.vue'
 const router = useRouter()
 
 function goBack() {
-  router.back()
+  router.push('/')
 }
 </script>
 
 <style scoped lang="scss">
 .help-page {
-  height: calc(100vh - var(--debug-menu-height, 0px));
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  background: #ece5dd;
+  background: var(--phone-paper);
   overflow: hidden;
   overscroll-behavior: none;
-  touch-action: pan-y;
 }
 
 .help-content {
@@ -89,17 +89,14 @@ function goBack() {
 }
 
 .help-content section {
-  background: white;
-  margin-bottom: 1rem;
-  padding: 1rem;
-  border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 1rem clamp(0.25rem, 4vw, 1.5rem);
+  border-bottom: 1px solid var(--phone-line);
 }
 
 .help-content h2 {
   margin-top: 0;
-  color: #075e54;
-  font-size: 1.1rem;
+  color: var(--phone-accent);
+  font: 600 1.25rem/1.2 var(--phone-display);
 }
 .help-content p {
   margin: 0.5rem 0;
@@ -123,19 +120,4 @@ code {
   font-size: 0.9rem;
 }
 
-/* Page Transitions */
-.fade-page-enter-active,
-.fade-page-leave-active {
-  transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.fade-page-enter-from {
-  opacity: 0;
-  transform: translateY(20px);
-}
-
-.fade-page-leave-to {
-  opacity: 0;
-  transform: translateY(-20px);
-}
 </style>

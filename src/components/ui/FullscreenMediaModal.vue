@@ -1,32 +1,40 @@
 <template>
-    <div v-if="media" class="fullscreen-modal" @click="onClose">
-        <div class="fullscreen-content" @click.stop>
+    <dialog ref="dialog" class="fullscreen-modal" aria-label="Visualizzatore prove" @cancel.prevent="onClose" @click="onClose">
+        <div v-if="media" class="fullscreen-content" @click.stop>
             <img v-if="media.type === 'image'" ref="imageElement" :src="media.src" :alt="media.alt || 'Media'"
                 class="fullscreen-image" :style="imageTransform" @mousedown="onStartDrag" @touchstart="onStartDrag" />
-            <button class="close-btn" @click="onClose">×</button>
+            <button autofocus class="close-btn" aria-label="Chiudi prova" @click="onClose">×</button>
 
             <!-- Zoom Controls Footer -->
             <div class="zoom-controls">
-                <button @click="onZoomOut" :disabled="zoomLevel <= 1">
+                <button aria-label="Riduci" @click="onZoomOut" :disabled="zoomLevel <= 1">
                     <i class="fas fa-minus"></i>
                 </button>
                 <span class="zoom-level">{{ Math.round(zoomLevel * 100) }}%</span>
-                <button @click="onZoomIn" :disabled="zoomLevel >= 4">
+                <button aria-label="Ingrandisci" @click="onZoomIn" :disabled="zoomLevel >= 4">
                     <i class="fas fa-plus"></i>
                 </button>
-                <button @click="onResetZoom">
+                <button aria-label="Ripristina zoom" @click="onResetZoom">
                     <i class="fas fa-undo"></i>
                 </button>
             </div>
         </div>
-    </div>
+    </dialog>
 </template>
 
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
 import type { FullscreenMediaModalEmits, FullscreenMediaModalProps } from '../../types'
 
 const props = defineProps<FullscreenMediaModalProps>()
 const emit = defineEmits<FullscreenMediaModalEmits>()
+
+const dialog = ref<HTMLDialogElement | null>(null)
+watch(() => props.media, async media => {
+    await nextTick()
+    if (media && !dialog.value?.open) dialog.value?.showModal()
+    if (!media) dialog.value?.close()
+})
 
 const onClose = () => emit('close')
 const onZoomIn = () => emit('zoom-in')
@@ -38,21 +46,29 @@ const onStartDrag = (e: MouseEvent | TouchEvent) => emit('start-drag', e)
 <style scoped lang="scss">
 .fullscreen-modal {
     position: fixed;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    max-width: none;
+    max-height: none;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.9);
-    display: flex;
+    background: var(--phone-dark);
     align-items: center;
     justify-content: center;
     z-index: 2000;
 }
 
+.fullscreen-modal[open] { display: flex; }
+
+.fullscreen-modal :focus-visible { outline-color: white; }
+
 .fullscreen-content {
     position: relative;
     width: 90vw;
-    height: 90vh;
+    height: 90dvh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -60,11 +76,12 @@ const onStartDrag = (e: MouseEvent | TouchEvent) => emit('start-drag', e)
 
 .fullscreen-image {
     max-width: 90vw;
-    max-height: 90vh;
+    max-height: 90dvh;
     width: auto;
     height: auto;
     object-fit: contain;
     display: block;
+    touch-action: none;
     user-select: none;
     -webkit-user-drag: none;
 }
@@ -81,7 +98,7 @@ const onStartDrag = (e: MouseEvent | TouchEvent) => emit('start-drag', e)
     display: flex;
     align-items: center;
     gap: 1rem;
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--phone-dark);
     padding: 0.75rem 1.5rem;
     border-radius: 50px;
     z-index: 2001;

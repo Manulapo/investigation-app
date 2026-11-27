@@ -1,13 +1,15 @@
 <template>
   <div class="chat-list-wrapper">
     <AppHeader 
-      title="Contatti"
+      title="Vanity’s Love"
       show-left-button
       left-icon="fas fa-bars"
-      show-level
       :level="currentLevel"
+      :show-level="!state.completed"
       @left-click="toggleMenu"
     />
+
+    <p v-if="state.completed" class="case-status" role="status">Caso chiuso</p>
 
     <!-- Side Menu -->
     <SideMenu
@@ -19,43 +21,40 @@
       @go-to-documents="goToDocuments"
     />
 
+    <div class="inbox-heading">
+      <h1>Chat</h1>
+      <div class="inbox-filters" role="group" aria-label="Filtra le chat">
+        <button type="button" :aria-pressed="!unreadOnly" @click="unreadOnly = false">Tutte</button>
+        <button type="button" :aria-pressed="unreadOnly" @click="unreadOnly = true">Non lette</button>
+      </div>
+    </div>
+
     <div class="contacts-list">
+      <p v-if="!filteredContacts.length" class="empty-state">
+        {{ unreadOnly ? 'Nessuna chat da leggere' : 'Nessun contatto disponibile' }}
+      </p>
       <ContactItem
-        v-for="contact in visibleContacts"
+        v-for="contact in filteredContacts"
         :key="contact.id"
         :contact="contact"
         @select="goToChat(contact.id)"
       />
     </div>
-    <div v-if="visibleContacts.length === 0" class="empty-state">
-      <div class="empty-icon"><i class="fas fa-comments"></i></div>
-      <h2>Nessun contatto ancora</h2>
-      <p>Risolvi gli enigmi per sbloccare nuovi contatti</p>
-      <div class="hint-box">
-        <p><strong>Come giocare:</strong></p>
-        <p>Rispondi alle domande con: <code>T1: risposta</code></p>
-      </div>
-    </div>
-
-    <!-- Floating Phone Button -->
-    <button class="floating-phone-btn" @click="goToPhone" title="Telefono">
-      <i class="fas fa-phone"></i>
-    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import registry from '../data/registry.json'
-import { contactDataMap } from '../data/contactDataMap'
 import ContactItem from '../components/ui/ContactItem.vue'
 import SideMenu from '../components/ui/SideMenu.vue'
 import AppHeader from '../components/layout/AppHeader.vue'
-import { useSaveManager } from '../composables/useSaveManager'
+import { useGameSession } from '../composables/useGameSession'
+import { LOCAL_STORAGE_KEYS } from '../composables/constants'
 
 const router = useRouter()
-const { state, resetAll, getMessages, addMessage, setPreQuestionShown } = useSaveManager()
+const { state, getMessages, hasUnread, initializeContact, resetProgress } = useGameSession()
 
 // Helper function to get the last message timestamp for a contact
 const getLastTimestamp = (contactId: string): number => {
@@ -65,7 +64,7 @@ const getLastTimestamp = (contactId: string): number => {
 }
 
 const visibleContacts = computed(() => {
-  const filtered = registry.filter((r: any) => {
+  const filtered = registry.filter(r => {
     const meetsVisibleAtTurn = r.visibleAtTurn <= state.currentGlobalTurn
     // If contact has phoneNumber, it requires a phone call to unlock
     if (r.phoneNumber) {
@@ -76,7 +75,7 @@ const visibleContacts = computed(() => {
   })
   
   // Sort by last message timestamp (most recent first)
-  return filtered.sort((a: any, b: any) => {
+  return filtered.sort((a, b) => {
     const timeA = getLastTimestamp(a.id)
     const timeB = getLastTimestamp(b.id)
     return timeB - timeA // Descending order (newest first)
@@ -85,52 +84,16 @@ const visibleContacts = computed(() => {
 const currentLevel = computed(() => state.currentGlobalTurn)
 
 const menuOpen = ref(false)
+const unreadOnly = ref(false)
+const filteredContacts = computed(() => unreadOnly.value
+  ? visibleContacts.value.filter(contact => hasUnread(contact.id))
+  : visibleContacts.value)
 
-// Pre-populate initial messages for visible contacts that haven't been opened yet
-function ensureInitialMessages() {
-  for (const contact of visibleContacts.value) {
-    const messages = getMessages(contact.id)
-    if (messages.length === 0) {
-      try {
-        const contactData = contactDataMap[contact.file]
-        
-        // Add initial message
-        if (contactData?.initialMessage) {
-          addMessage(contact.id, {
-            id: `msg_initial_${contact.id}`,
-            content: contactData.initialMessage,
-            sender: 'contact',
-            timestamp: Date.now()
-          })
-        }
-        
-        const firstPuzzle = contactData?.timeline?.find((event: any) => event.type === 'puzzle' && event.turnId === 1)
-        if (firstPuzzle?.preQuestion && firstPuzzle.turnId === 1) {
-          addMessage(contact.id, {
-            id: `msg_prequestion_${contact.id}_1`,
-            content: firstPuzzle.preQuestion,
-            sender: 'contact',
-            timestamp: Date.now() + 1
-          })
-          
-          const { setPreQuestionShown } = useSaveManager()
-          setPreQuestionShown(`${contact.id}_1`, true)
-        }
-        
-      } catch (error) {
-        console.error('Error loading contact data:', error)
-      }
-    }
-  }
-}
-
-onMounted(() => {
-  ensureInitialMessages()
-})
-
-watch(visibleContacts, () => {
-  ensureInitialMessages()
-})
+// Initialization is centralized and idempotent. The watcher also covers
+// contacts that become visible after a global turn advances.
+watch(visibleContacts, contacts => {
+  contacts.forEach(contact => initializeContact(contact.id))
+}, { immediate: true })
 
 function goToChat(contactId: string) {
   router.push(`/chat/${contactId}`)
@@ -156,112 +119,67 @@ function closeMenu() {
 
 function resetGame() {
   if (confirm('Sei sicuro di voler resettare il gioco? Tutti i progressi verranno persi.')) {
-    resetAll()
-    localStorage.removeItem('has_been_unlocked')
-    localStorage.setItem('chat_locked', 'true')
+    resetProgress()
+    localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
+    localStorage.setItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked, 'true')
     closeMenu()
     router.push('/lock')
   }
 }
 
 function lockChat() {
-  localStorage.setItem('chat_locked', 'true')
+  localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
+  localStorage.setItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked, 'true')
   closeMenu()
   router.push('/lock')
 }
 
-function goToPhone() {
-  router.push('/phone')
-}
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .chat-list-wrapper {
-  width: 100%;
-  height: calc(100vh - var(--debug-menu-height, 0px));
+  background: var(--phone-surface);
+}
+
+.inbox-heading {
+  padding: 1.2rem 1.25rem 0.8rem;
+  border-bottom: 1px solid var(--phone-line);
+}
+
+h1 {
+  font: 500 clamp(2rem, 5vw, 2.7rem)/1.05 var(--phone-display);
+  letter-spacing: -0.03em;
+  margin: 0 0 0.9rem;
+}
+
+.inbox-filters {
   display: flex;
-  flex-direction: column;
-  background: #fff;
-  overflow: hidden;
-  overscroll-behavior: none;
-  touch-action: pan-y;
+  gap: 0.5rem;
+}
+
+.inbox-filters button {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--phone-line);
+  border-radius: 2rem;
+  background: transparent;
+  color: var(--phone-muted);
+  font-weight: 650;
+}
+
+.inbox-filters button[aria-pressed="true"] {
+  color: var(--phone-accent);
+  background: var(--phone-tint);
+  border-color: transparent;
 }
 
 .contacts-list {
   flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow: auto;
 }
 
 .empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #9aa4b2;
-  padding: 2rem;
+  color: var(--phone-muted);
+  margin: 2rem 1rem;
   text-align: center;
 }
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-}
-
-.empty-state h2 {
-  margin: 0.5rem 0;
-  font-size: 1.1rem;
-  color: #333;
-}
-
-.empty-state p {
-  margin: 0.25rem 0;
-  font-size: 0.9rem;
-}
-
-.hint-box {
-  margin-top: 1.5rem;
-  background: #f0f4ff;
-  padding: 1rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  text-align: left;
-}
-
-.hint-box p {
-  margin: 0.25rem 0;
-}
-
-code {
-  background: #e0e6ff;
-  padding: 0.2rem 0.4rem;
-  border-radius: 3px;
-  font-family: monospace;
-  color: #333;
-}
-
-.floating-phone-btn {
-  position: fixed;
-  bottom: calc(var(--debug-menu-height, 0px) + 2rem);
-  right: 2rem;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background: #075e54;
-  color: white;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-  z-index: 999;
-}
-
 </style>

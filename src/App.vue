@@ -1,9 +1,12 @@
 <template>
-  <div id="app">
+  <div class="detective-phone">
+    <div v-if="showLegacyRestart" class="legacy-restart" role="status">
+      <span>Il caso Ombra è stato aggiornato. I progressi precedenti sono stati azzerati e il caso riparte dall’inizio.</span>
+      <button type="button" @click="showLegacyRestart = false">Ho capito</button>
+    </div>
     <div class="app-container">
-      <transition name="dissolve" mode="out-in">
-        <router-view />
-      </transition>
+      <router-view />
+      <PhoneNavigation v-if="route.name === 'list' || route.name === 'phone' || route.name === 'documents'" />
     </div>
     <DebugMenu v-if="route.name !== 'lock'" />
     <ToastNotification v-if="$route.name !== 'lock' && $route.name !== 'documents'" />
@@ -11,18 +14,21 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import PhoneNavigation from './components/layout/PhoneNavigation.vue'
 import DebugMenu from './components/DebugMenu.vue'
 import ToastNotification from './components/ToastNotification.vue'
+import { LOCAL_STORAGE_KEYS } from './composables/constants.js'
 
+import { useSaveManager } from './composables/useSaveManager'
+
+const showLegacyRestart = ref(useSaveManager().legacyRestart)
 const router = useRouter()
 const route = useRoute()
 
-
-
 function checkLock() {
-  const isLocked = localStorage.getItem('chat_locked') === 'true'
+  const isLocked = localStorage.getItem(LOCAL_STORAGE_KEYS.chatLocked) === 'true'
   const isOnLockScreen = route.name === 'lock'
 
   if (isLocked) {
@@ -36,50 +42,81 @@ function checkLock() {
   }
 }
 
+function resizePhone() {
+  const height = window.visualViewport?.height
+  if (height) document.documentElement.style.setProperty('--phone-viewport', `${height}px`)
+}
+
+onUnmounted(() => {
+  window.visualViewport?.removeEventListener('resize', resizePhone)
+  document.documentElement.style.removeProperty('--phone-viewport')
+})
+
 onMounted(() => {
+  resizePhone()
+  window.visualViewport?.addEventListener('resize', resizePhone)
   // Initialize lock state - locked only if never unlocked before OR manually locked
-  const hasBeenUnlocked = localStorage.getItem('has_been_unlocked') === 'true'
-  const isManuallyLocked = localStorage.getItem('chat_locked') === 'true'
+  const hasBeenUnlocked = localStorage.getItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked) === 'true'
+  const isManuallyLocked = localStorage.getItem(LOCAL_STORAGE_KEYS.chatLocked) === 'true'
   
   if (!hasBeenUnlocked || isManuallyLocked) {
-    localStorage.setItem('chat_locked', 'true')
+    localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
   } else {
-    localStorage.removeItem('chat_locked')
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.chatLocked)
   }
   
   checkLock()
 })
 
-// Watch for route changes
 router.afterEach(() => {
   checkLock()
 })
 </script>
 
 <style scoped>
-#app {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  height: 100vh;
+#app .detective-phone {
+  height: 100dvh;
+  height: var(--phone-viewport, 100dvh);
+  max-width: 54rem;
+  margin-inline: auto;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--phone-paper);
+}
+
+.legacy-restart {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 10000;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+  background: var(--phone-dark);
+  color: white;
+  border-radius: 0.75rem;
+}
+
+.legacy-restart button {
+  flex: none;
+  padding: 0.65rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--phone-accent);
+  background: var(--phone-surface);
+  font-weight: 700;
 }
 
 .app-container {
   flex: 1;
   display: flex;
-  overflow: visible;
+  min-height: 0;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
   width: 100%;
 }
 
-/* Dissolve transition */
-.dissolve-enter-active,
-.dissolve-leave-active {
-  transition: opacity 0.4s ease;
-}
-
-.dissolve-enter-from,
-.dissolve-leave-to {
-  opacity: 0;
-}
 </style>

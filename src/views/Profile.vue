@@ -1,5 +1,5 @@
 <template>
-  <div class="container">
+  <div class="profile-page">
     <!-- Profile Header -->
     <AppHeader 
       show-left-button
@@ -10,7 +10,6 @@
         <Avatar :src="contact?.avatar!" :alt="contact?.name" class="avatar" />
         <div class="contact-details">
           <div class="contact-name">{{ contact?.name }}</div>
-          <div class="contact-status">Online</div>
         </div>
       </div>
     </AppHeader>
@@ -34,61 +33,44 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import registry from '../data/registry.json'
-import { contactDataMap } from '../data/contactDataMap'
 import AppHeader from '../components/layout/AppHeader.vue'
-import { useSaveManager } from '../composables/useSaveManager'
 import { useDocuments } from '../composables/useDocuments'
 import MediaGrid from '../components/ui/MediaGrid.vue'
 import Avatar from '../components/ui/Avatar.vue'
 
 const route = useRoute()
 const router = useRouter()
-const contactId = route.params.id as string
-const { state } = useSaveManager()
+const contactId = computed(() => String(route.params.id))
 const { getDocumentsByContactId, isDocumentUnlocked } = useDocuments()
 
-const contact = computed(() => registry.find((c: any) => c.id === contactId))
-const contactData = ref<any>(null)
+const contact = computed(() => registry.find(c => c.id === contactId.value))
 
 const goToChat = (id: string) => {
   router.push(`/chat/${id}`)
 }
 
-watch(contact, (newContact) => {
-  if (newContact?.file) {
-    try {
-      contactData.value = contactDataMap[newContact.file]
-    } catch {
-      contactData.value = null
-    }
-  }
-}, { immediate: true })
-
-function messageExists(id: string) {
-  return Object.values(state.chatHistories).some((arr: any) => arr.some((m: any) => m.id === id))
-}
-
 const unlockedMedia = computed(() => {
   // Get all documents for this contact
-  const contactDocuments = getDocumentsByContactId(contactId)
+  const contactDocuments = getDocumentsByContactId(contactId.value)
   
   // Filter only unlocked documents
-  return contactDocuments.filter((doc: any) => isDocumentUnlocked(doc.id))
+  return contactDocuments.filter(doc => isDocumentUnlocked(doc.id))
 })
 </script>
 
 <style scoped lang="scss">
-.container {
-  height: calc(100vh - var(--debug-menu-height, 0px));
+.profile-page {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  background: #ece5dd;
-  overflow: hidden;
+  background: var(--phone-paper);
+  overflow: auto;
   overscroll-behavior: none;
-  touch-action: pan-y;
 }
 
 .contact-info {
@@ -96,7 +78,7 @@ const unlockedMedia = computed(() => {
   align-items: center;
   gap: 0.75rem;
   flex: 1;
-  margin-left: 3em;
+
 
 }
 
@@ -123,7 +105,7 @@ const unlockedMedia = computed(() => {
 }
 
 .profile-picture-section {
-  background: white;
+  background: var(--phone-surface);
   padding: 2rem 1rem;
   display: flex;
   justify-content: center;
@@ -138,7 +120,7 @@ const unlockedMedia = computed(() => {
 }
 
 .description-section {
-  background: white;
+  background: var(--phone-surface);
   padding: 1rem;
   border-bottom: 1px solid #e0e0e0;
 }
@@ -151,7 +133,7 @@ const unlockedMedia = computed(() => {
 }
 
 .media-section {
-  background: white;
+  background: var(--phone-surface);
   padding: 1.5rem;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   flex-shrink: 0;

@@ -2,21 +2,21 @@
   <transition name="slide-menu">
     <div v-if="menuOpen" class="side-menu" @click="$emit('close-menu')">
       <div class="menu-content" @click.stop>
-        <button class="close-btn" @click="$emit('close-menu')">
-          <i class="fas fa-times"></i>
+        <button class="close-btn" aria-label="Chiudi menu" @click="$emit('close-menu')">
+          <i aria-hidden="true" class="fas fa-times"></i>
         </button>
         <h3>Menu</h3>
         <button class="menu-btn" @click="$emit('lock-chat')">
-          <i class="fas fa-lock"></i> Blocca Chat
+          <i aria-hidden="true" class="fas fa-lock"></i> Blocca telefono
         </button>
         <button class="menu-btn" @click="$emit('go-to-documents')">
-          <i class="fas fa-file-alt"></i> Documenti
+          <i aria-hidden="true" class="fas fa-file-alt"></i> Documenti
         </button>
         <button class="menu-btn" @click="$emit('go-to-help')">
-          <i class="fas fa-question-circle"></i> Guida
+          <i aria-hidden="true" class="fas fa-question-circle"></i> Guida
         </button>
         <button class="reset-btn" @click="$emit('reset-game')">
-          <i class="fas fa-undo"></i> Reset Gioco
+          <i aria-hidden="true" class="fas fa-undo"></i> Ricomincia il caso
         </button>
       </div>
     </div>
@@ -39,7 +39,7 @@ defineEmits<{
 
 <style scoped lang="scss">
 .side-menu {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   width: 100%;
@@ -51,7 +51,7 @@ defineEmits<{
 }
 
 .menu-content {
-  background: white;
+  background: var(--phone-surface);
   width: 300px;
   height: 100%;
   padding: 1rem;
@@ -74,14 +74,14 @@ defineEmits<{
 
 .menu-content h3 {
   margin: 1rem 0;
-  color: #075e54;
+  color: var(--phone-accent);
   font-size: 1.1rem;
   border-bottom: 1px solid #ddd;
   padding-bottom: 1rem;
 }
 
 .menu-btn {
-  color: #888;
+  color: var(--phone-ink);
   border: none;
   padding: 0.75rem 1rem;
   border-radius: 6px;
@@ -103,7 +103,7 @@ defineEmits<{
 
 .reset-btn {
   background: transparent;
-  color: #e53935;
+  color: var(--phone-accent);
   border: none;
   padding: 0.75rem 1rem;
   border-top: 1px solid #ddd;

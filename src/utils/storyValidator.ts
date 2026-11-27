@@ -1,3 +1,4 @@
+import { EVENT_TYPES } from '../composables/constants'
 import type { StoryContact, StoryEvent } from '../types'
 import { asArray } from './arrayHelpers'
 
@@ -46,7 +47,7 @@ export function validateStoryData(
 
       validateMediaIds(contactId, event, event.mediaId)
 
-      if (event.type !== 'puzzle') continue
+      if (event.type !== EVENT_TYPES.PUZZLE) continue
 
       if (event.turnId !== undefined) {
         if (puzzleTurns.has(event.turnId)) {
@@ -76,7 +77,7 @@ export function validateStoryData(
 
   for (const [contactId, contact] of Object.entries(contactDataMap)) {
     for (const event of contact.timeline || []) {
-      if (event.type !== 'narrative' || !event.triggerAfter) continue
+      if (event.type !== EVENT_TYPES.NARRATIVE || !event.triggerAfter) continue
 
       if (!event.triggerContactId) {
         errors.push(`${contactId}/${event.id || 'unknown'}: narrative trigger requires triggerContactId`)

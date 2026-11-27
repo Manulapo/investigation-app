@@ -24,14 +24,16 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useSaveManager } from '../composables/useSaveManager'
+import { useGameSession } from '../composables/useGameSession'
 import { useNotification } from '../composables/useNotification'
 import { useRouter } from 'vue-router'
 import registry from '../data/registry.json'
 import { contactDataMap } from '../data/contactDataMap'
 import { Bell, Bug, Check, RotateCcw } from '@lucide/vue'
+import type { StoryContact } from '../types'
+import { EVENT_TYPES, LOCAL_STORAGE_KEYS } from '../composables/constants'
 
-const { resetAll, state, resetProgressForDebug } = useSaveManager()
+const { state, resetProgress, resetProgressForDebug } = useGameSession()
 const { show } = useNotification()
 const router = useRouter()
 const debugMenuElement = ref<HTMLElement | null>(null)
@@ -40,10 +42,10 @@ const isDev = import.meta.env.DEV
 const currentLevel = computed(() => state.currentGlobalTurn)
 const minLevel = 1
 const maxLevel = Math.max(
-  ...Object.values(contactDataMap).flatMap((contact: any) =>
+  ...Object.values(contactDataMap).flatMap((contact: StoryContact) =>
     (contact.timeline || [])
-      .filter((event: any) => event.type === 'puzzle')
-      .map((event: any) => event.turnId || 0)
+      .filter(event => event.type === EVENT_TYPES.PUZZLE)
+      .map(event => event.turnId || 0)
   ),
   minLevel
 )
@@ -68,9 +70,9 @@ onUnmounted(() => {
 
 function reset() {
   if (confirm('Reimpostare il gioco e cancellare tutti i progressi?')) {
-    localStorage.removeItem('has_been_unlocked')
-    localStorage.setItem('chat_locked', 'true')
-    resetAll()
+    localStorage.removeItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked)
+    localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
+    resetProgress()
   }
 }
 
@@ -95,10 +97,10 @@ function autoSolve() {
 
   if (currentRoute.name === 'chat') {
     const contactId = currentRoute.params.id as string
-    const contact = registry.find((item: any) => item.id === contactId)
+    const contact = registry.find(item => item.id === contactId)
     const contactData = contact ? contactDataMap[contact.file] : null
-    const puzzle = contactData?.timeline?.find((event: any) =>
-      event.type === 'puzzle' && event.turnId === state.currentGlobalTurn
+    const puzzle = contactData?.timeline?.find(event =>
+      event.type === EVENT_TYPES.PUZZLE && event.turnId === state.currentGlobalTurn
     )
     const keywords = puzzle?.solution?.keywords
 

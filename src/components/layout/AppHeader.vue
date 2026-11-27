@@ -1,8 +1,8 @@
 <template>
-  <div class="app-header">
+  <header class="app-header">
     <!-- Left Button (Back or Menu) -->
-    <button v-if="showLeftButton" class="left-btn" @click="$emit('left-click')">
-      <i :class="leftIcon"></i>
+    <button v-if="showLeftButton" class="left-btn" :aria-label="leftIcon?.includes('bars') ? 'Menu' : 'Indietro'" @click="$emit('left-click')">
+      <component :is="leftIcon?.includes('bars') ? Menu : ChevronLeft" :size="20" aria-hidden="true" />
     </button>
 
     <!-- Title or Custom Content -->
@@ -18,22 +18,24 @@
       :class="{ disabled: !hintEnabled }"
       :disabled="!hintEnabled"
       @click="$emit('hint-click')"
+      aria-label="Suggerimento"
       title="Suggerimento"
     >
-      <i class="fas fa-lightbulb"></i>
+      <Lightbulb :size="20" aria-hidden="true" />
     </button>
 
     <!-- Level Badge (optional) -->
-    <div v-if="showLevel" class="level-badge">Level {{ level }}</div>
+    <div v-if="showLevel" class="level-badge">Turno {{ level }}</div>
 
     <!-- Right Button (optional) -->
     <button v-if="showRightButton" class="right-btn" @click="$emit('right-click')">
       <i :class="rightIcon"></i>
     </button>
-  </div>
+  </header>
 </template>
 
 <script setup lang="ts">
+import { ChevronLeft, Lightbulb, Menu } from '@lucide/vue'
 defineProps<{
   title?: string
   showLeftButton?: boolean
@@ -53,91 +55,57 @@ defineEmits<{
 }>()
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .app-header {
-  position: relative;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 0.55rem;
   width: 100%;
-  background: #075e54;
-  color: white;
-  padding: 0.75rem 1rem;
-  flex-shrink: 0;
-  min-height: 60px;
-  z-index: 100;
+  background: var(--phone-surface);
+  border-bottom: 1px solid var(--phone-line);
+  padding: max(0.55rem, env(safe-area-inset-top)) 0.75rem 0.55rem;
+  flex: none;
+  min-height: 3.9rem;
 }
 
-.left-btn,
-.right-btn,
-.hint-btn {
-  position: absolute;
-  background:transparent;
-  border: none;
-  color: white;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-  flex-shrink: 0;
-
-  &:active:not(.disabled) {
-    transform: scale(0.95);
-  }
-
-  i {
-    font-size: 1.2rem;
-  }
-
-  &.disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
+.app-header button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0.65rem;
+  color: var(--phone-accent);
+  background: var(--phone-tint);
 }
 
-.left-btn {
-  order: -1;
-  left: 1rem;
-}
-
-.hint-btn {
-  right: 1rem;
-  order: 2;
-}
-
-.right-btn {
-  right: 1rem;
+.app-header button:disabled {
+  opacity: 0.45;
 }
 
 .header-title {
   margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
-  text-align: center;
   flex: 1;
-  order: 0;
+  font: 600 1.28rem/1.1 var(--phone-display);
+}
+
+.header-title:first-child {
+  padding-inline: 0.5rem;
 }
 
 .header-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   flex: 1;
-  gap: 0.75rem;
-  order: 0;
+  min-width: 0;
 }
 
 .level-badge {
-  background: rgba(255, 255, 255, 0.2);
-  padding: 0.4rem 0.8rem;
-  border-radius: 16px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  color: var(--phone-accent);
+  background: var(--phone-tint);
+  padding: 0.35rem 0.65rem;
+  border-radius: 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
   white-space: nowrap;
-  flex-shrink: 0;
-  order: 1;
 }
 </style>
