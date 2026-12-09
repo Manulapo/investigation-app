@@ -7,12 +7,14 @@
     </div>
     <div class="right-section">
       <span v-if="timestamp" class="time">{{ formattedTime }}</span>
-      <span v-if="unread" class="unread-dot" role="img" aria-label="Non letta"></span>
+      <span v-if="unread" class="unread-dot" role="img" :aria-label="t('Non letta')"></span>
     </div>
   </button>
 </template>
 
 <script setup lang="ts">
+import { t } from '../../composables/useLanguage'
+import { storyText } from '../../composables/useStoryLanguage'
 import { computed, ref, onMounted } from 'vue'
 import { format } from 'date-fns'
 import { useGameSession } from '../../composables/useGameSession'
@@ -45,7 +47,8 @@ onMounted(() => {
 const lastMessage = computed(() => {
   if (messages.value.length === 0) {
     // Show initialMessage preview for unopened chats
-    const preview = contactData.value?.initialMessage || 'Tocca per iniziare'
+    const initialMessage = contactData.value?.initialMessage
+    const preview = initialMessage ? storyText(initialMessage) : t('Tocca per iniziare')
     return preview.substring(0, 50) + (preview.length > 50 ? '...' : '')
   }
   const last = messages.value[messages.value.length - 1]
@@ -53,13 +56,14 @@ const lastMessage = computed(() => {
   // If message has media but no text content
   if (last.media && !last.content && last.media.length > 0) {
     const mediaType = last.media[last.media.length - 1].type
-    if (mediaType === 'image') return '📷 Foto'
+    if (mediaType === 'image') return storyText('📷 Foto')
     if (mediaType === 'pdf') return '📎 File'
     if (mediaType === 'audio') return '🎵 Audio'
     return '📎 File'
   }
   
-  return last.content.substring(0, 50) + (last.content.length > 50 ? '...' : '')
+  const preview = last.sender === 'contact' ? storyText(last.content) : last.content
+  return preview.substring(0, 50) + (preview.length > 50 ? '...' : '')
 })
 const timestamp = computed(() => {
   if (messages.value.length === 0) return null
@@ -76,9 +80,9 @@ const formattedTime = computed(() => {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  padding: 0.65rem 1rem;
   width: 100%;
-  min-height: 4.6rem;
+  min-height: 4.4rem;
   text-align: left;
   border: 0;
   border-bottom: 1px solid var(--phone-line);
@@ -104,9 +108,9 @@ const formattedTime = computed(() => {
 
 .name {
   margin: 0;
-  font-weight: 500;
+  font-weight: 680;
   font-size: 0.95rem;
-  color: #000;
+  color: var(--phone-ink);
 }
 
 .preview {
@@ -120,8 +124,9 @@ const formattedTime = computed(() => {
 
 .right-section {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  align-items: end;
+  gap: 0.35rem;
   flex-shrink: 0;
 }
 
@@ -129,6 +134,7 @@ const formattedTime = computed(() => {
   font-size: 0.75rem;
   color: var(--phone-muted);
 }
-.unread .name { font-weight: 750; color: var(--phone-accent); }
+.unread .name { font-weight: 750; }
+.unread .time { color: var(--phone-accent); font-weight: 680; }
 .unread-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--phone-accent); }
 </style>

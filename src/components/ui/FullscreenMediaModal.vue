@@ -1,20 +1,20 @@
 <template>
-    <dialog ref="dialog" class="fullscreen-modal" aria-label="Visualizzatore prove" @cancel.prevent="onClose" @click="onClose">
+    <dialog ref="dialog" class="fullscreen-modal" :aria-label="t('Visualizzatore prove')" @cancel.prevent="onClose" @click="onClose">
         <div v-if="media" class="fullscreen-content" @click.stop>
-            <img v-if="media.type === 'image'" ref="imageElement" :src="media.src" :alt="media.alt || 'Media'"
+            <img v-if="media.type === 'image'" ref="imageElement" :src="media.src" :alt="media.alt ? storyText(media.alt) : 'Media'"
                 class="fullscreen-image" :style="imageTransform" @mousedown="onStartDrag" @touchstart="onStartDrag" />
-            <button autofocus class="close-btn" aria-label="Chiudi prova" @click="onClose">×</button>
+            <button autofocus class="close-btn" :aria-label="t('Chiudi prova')" @click="onClose">×</button>
 
             <!-- Zoom Controls Footer -->
             <div class="zoom-controls">
-                <button aria-label="Riduci" @click="onZoomOut" :disabled="zoomLevel <= 1">
+                <button :aria-label="t('Riduci')" @click="onZoomOut" :disabled="zoomLevel <= 1">
                     <i class="fas fa-minus"></i>
                 </button>
                 <span class="zoom-level">{{ Math.round(zoomLevel * 100) }}%</span>
-                <button aria-label="Ingrandisci" @click="onZoomIn" :disabled="zoomLevel >= 4">
+                <button :aria-label="t('Ingrandisci')" @click="onZoomIn" :disabled="zoomLevel >= 4">
                     <i class="fas fa-plus"></i>
                 </button>
-                <button aria-label="Ripristina zoom" @click="onResetZoom">
+                <button :aria-label="t('Ripristina zoom')" @click="onResetZoom">
                     <i class="fas fa-undo"></i>
                 </button>
             </div>
@@ -23,6 +23,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../../composables/useLanguage'
+import { storyText } from '../../composables/useStoryLanguage'
 import { nextTick, ref, watch } from 'vue'
 import type { FullscreenMediaModalEmits, FullscreenMediaModalProps } from '../../types'
 

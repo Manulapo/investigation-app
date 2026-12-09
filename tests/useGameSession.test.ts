@@ -152,6 +152,20 @@ describe('game session', () => {
     expect(session.getMessages('rusty')).toEqual(ending)
   })
 
+  it('pins only unlocked evidence and clears pins on case reset', () => {
+    documents.togglePin('i3')
+    expect(documents.pinnedDocumentIds.value).toEqual([])
+
+    documents.togglePin('i_i1')
+    expect(documents.pinnedDocumentIds.value).toEqual(['i_i1'])
+    documents.togglePin('i_i1')
+    expect(documents.pinnedDocumentIds.value).toEqual([])
+
+    documents.togglePin('i_i1')
+    session.resetProgress()
+    expect(documents.pinnedDocumentIds.value).toEqual([])
+  })
+
   it('unlocks phone contacts and resets all progression state', () => {
     session.unlockContactByPhone('bank')
     expect(session.state.phoneUnlockedContacts).toEqual(['bank'])

@@ -6,6 +6,7 @@ import Help from '../views/Help.vue'
 import Documents from '../views/Documents.vue'
 import LockScreen from '../views/LockScreen.vue'
 import PhoneDialer from '../views/PhoneDialer.vue'
+import Settings from '../views/Settings.vue'
 
 const routes = [
   { path: '/lock', name: 'lock', component: LockScreen },
@@ -14,7 +15,8 @@ const routes = [
   { path: '/profile/:id', name: 'profile', component: Profile, props: true },
   { path: '/help', name: 'help', component: Help },
   { path: '/documents', name: 'documents', component: Documents },
-  { path: '/phone', name: 'phone', component: PhoneDialer }
+  { path: '/phone', name: 'phone', component: PhoneDialer },
+  { path: '/settings', name: 'settings', component: Settings }
 ]
 
 const router = createRouter({

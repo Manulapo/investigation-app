@@ -1,7 +1,7 @@
 <template>
   <div class="chat-room">
     <!-- Chat Header -->
-    <AppHeader show-left-button left-icon="fas fa-chevron-left" :show-hint-button="Boolean(currentPuzzle) && !state.completed" :hint-enabled="isHintAvailable"
+    <AppHeader show-left-button :show-hint-button="canAnswer" :hint-enabled="isHintAvailable"
       @left-click="goBack" @hint-click="requestHint">
       <router-link :to="`/profile/${contactId}`" class="contact-info">
         <Avatar :src="contact?.avatar!" :alt="contact?.name" class="avatar" />
@@ -13,18 +13,20 @@
 
     <!-- Messages -->
     <div class="messages-area" ref="messagesContainer">
-      <div v-if="messages.length === 0" class="empty-state">
-        <p>Ancora nessun messaggio</p>
+      <div v-if="displayedMessages.length === 0 && !isTyping" class="empty-state">
+        <p>{{ t('Ancora nessun messaggio') }}</p>
       </div>
-      <MessageBubble v-for="msg in displayedMessages" :key="msg.id" :content="msg.content" :sender="msg.sender"
-        :timestamp="msg.timestamp" :media="msg.media" @openFullscreen="openFullscreen" />
+      <TransitionGroup name="arrival" tag="div" class="message-stack">
+        <MessageBubble v-for="msg in displayedMessages" :key="msg.id" :content="msg.content" :sender="msg.sender"
+          :timestamp="msg.timestamp" :media="msg.media" @openFullscreen="openFullscreen" />
+      </TransitionGroup>
       <TypingIndicator v-if="isTyping" />
     </div>
 
     <!-- Input -->
-    <p v-if="state.completed && !isTyping" class="case-status" role="status">Caso chiuso</p>
-    <ChatInput v-else-if="!state.completed" :turn="currentTurn" :is-cooldown="isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
-      @send="handleSendMessage" :disabled="isTyping" />
+    <p v-if="state.completed && !isTyping" class="case-status" role="status">{{ t('Caso chiuso') }}</p>
+    <ChatInput v-else :key="`${contactId}:${currentTurn}`" :turn="currentTurn" :is-cooldown="canAnswer && isCooldown" :is-busy="isMessageSending" :cooldown-countdown="cooldownCountdown"
+      @send="handleSendMessage" :disabled="!canAnswer || isTyping" />
 
     <!-- Fullscreen Media Modal -->
     <FullscreenMediaModal :media="fullscreenMedia" :image-element="imageElement" :image-transform="imageTransform"
@@ -34,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '../components/layout/AppHeader.vue'
@@ -71,6 +74,8 @@ const cooldownCountdown = ref(0)
 const reactiveTimer = ref(0)
 const isMessageSending = ref(false)
 const submissionGate = createSubmissionGate()
+const baseTypingDelayMs = 900
+const typingDelayPerWordMs = 180
 let cooldownInterval: ReturnType<typeof setInterval> | null = null
 
 const contactId = computed(() => props.id)
@@ -87,8 +92,12 @@ const currentPuzzle = computed(() => {
   return getPuzzleForTurn(contactId.value, currentTurn.value)
 })
 
+const canAnswer = computed(() => Boolean(currentPuzzle.value && !state.completed &&
+  contact.value && contact.value.visibleAtTurn <= currentTurn.value &&
+  (!contact.value.phoneNumber || state.phoneUnlockedContacts.includes(contactId.value))))
+
 const isHintAvailable = computed(() => {
-  if (state.completed || isTyping.value || !currentPuzzle.value || !currentPuzzle.value.hints || currentPuzzle.value.hints.length === 0) {
+  if (!canAnswer.value || isTyping.value || !currentPuzzle.value || !currentPuzzle.value.hints || currentPuzzle.value.hints.length === 0) {
     return false
   }
   const usedHints = getUsedHintsForPuzzle(contactId.value, currentTurn.value)
@@ -136,17 +145,31 @@ const handleAutoSolve = async (event: Event) => {
 const handleSendMessage = (userMsg: string) => {
   const submittedContactId = contactId.value
 
-  if (state.completed || !userMsg.trim() || isCooldown.value || !submissionGate.tryStart()) return
+  if (!canAnswer.value || !userMsg.trim() || isCooldown.value || !submissionGate.tryStart()) return
 
   isMessageSending.value = true
-  isTyping.value = true
 
   const firstNewMessage = messages.value.length
-  submitAnswer(submittedContactId, userMsg)
-  visibleMessageCount.value = firstNewMessage +
-    (messages.value[firstNewMessage]?.sender === 'user' ? 1 : 0)
-  typingTimer = setTimeout(stopTyping, 1500)
+  submitAnswer(submittedContactId, `T${currentTurn.value}: ${userMsg}`, userMsg)
+  const userMessageIndex = messages.value.findIndex((message, index) =>
+    index >= firstNewMessage && message.sender === 'user')
+  const firstReply = userMessageIndex === -1 ? firstNewMessage : userMessageIndex + 1
+  revealReplies(firstReply)
+}
+
+function revealReplies(index: number) {
+  const message = messages.value[index]
+  if (!message) {
+    stopTyping()
+    return
+  }
+
+  visibleMessageCount.value = index
+  isTyping.value = true
   scrollToBottom()
+  const wordCount = message.content.match(/\S+/g)?.length ?? 0
+  const delay = baseTypingDelayMs + wordCount * typingDelayPerWordMs
+  typingTimer = setTimeout(() => revealReplies(index + 1), delay)
 }
 
 function stopTyping() {
@@ -221,7 +244,7 @@ onUnmounted(() => {
   min-height: 0;
   width: 100%;
   width: 100%;
-  background: var(--phone-paper);
+  background-color: #e7eee8;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -241,7 +264,7 @@ onUnmounted(() => {
   height: 40px !important;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid var(--phone-line);
 }
 
 .contact-details {
@@ -256,7 +279,7 @@ onUnmounted(() => {
 .messages-area {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem clamp(0.75rem, 4vw, 2rem);
+  padding: 1rem 0.8rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -264,6 +287,18 @@ onUnmounted(() => {
   -ms-overflow-style: none;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+.message-stack { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.arrival-enter-active {
+  transition: opacity 180ms var(--motion-out), translate 180ms var(--motion-out);
+}
+
+.arrival-enter-from { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrival-enter-from { translate: 0 8px; }
 }
 
 .messages-area::-webkit-scrollbar {

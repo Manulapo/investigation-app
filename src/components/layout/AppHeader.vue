@@ -1,8 +1,8 @@
 <template>
   <header class="app-header">
-    <!-- Left Button (Back or Menu) -->
-    <button v-if="showLeftButton" class="left-btn" :aria-label="leftIcon?.includes('bars') ? 'Menu' : 'Indietro'" @click="$emit('left-click')">
-      <component :is="leftIcon?.includes('bars') ? Menu : ChevronLeft" :size="20" aria-hidden="true" />
+    <!-- Back Button -->
+    <button v-if="showLeftButton" class="left-btn" :aria-label="t('Indietro')" @click="$emit('left-click')">
+      <ChevronLeft :size="20" aria-hidden="true" />
     </button>
 
     <!-- Title or Custom Content -->
@@ -18,14 +18,14 @@
       :class="{ disabled: !hintEnabled }"
       :disabled="!hintEnabled"
       @click="$emit('hint-click')"
-      aria-label="Suggerimento"
-      title="Suggerimento"
+      :aria-label="t('Suggerimento')"
+      :title="t('Suggerimento')"
     >
       <Lightbulb :size="20" aria-hidden="true" />
     </button>
 
     <!-- Level Badge (optional) -->
-    <div v-if="showLevel" class="level-badge">Turno {{ level }}</div>
+    <div v-if="showLevel" class="level-badge">{{ t('Turno {turn}', { turn: level ?? '' }) }}</div>
 
     <!-- Right Button (optional) -->
     <button v-if="showRightButton" class="right-btn" @click="$emit('right-click')">
@@ -35,11 +35,11 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronLeft, Lightbulb, Menu } from '@lucide/vue'
+import { t } from '../../composables/useLanguage'
+import { ChevronLeft, Lightbulb } from '@lucide/vue'
 defineProps<{
   title?: string
   showLeftButton?: boolean
-  leftIcon?: string
   showRightButton?: boolean
   rightIcon?: string
   showLevel?: boolean
@@ -63,7 +63,7 @@ defineEmits<{
   width: 100%;
   background: var(--phone-surface);
   border-bottom: 1px solid var(--phone-line);
-  padding: max(0.55rem, env(safe-area-inset-top)) 0.75rem 0.55rem;
+  padding: 0.4rem 0.75rem;
   flex: none;
   min-height: 3.9rem;
 }
@@ -75,10 +75,12 @@ defineEmits<{
   width: 2.75rem;
   height: 2.75rem;
   border: 0;
-  border-radius: 0.65rem;
+  border-radius: 50%;
   color: var(--phone-accent);
-  background: var(--phone-tint);
+  background: transparent;
 }
+
+.app-header button:hover:not(:disabled) { background: var(--phone-raised); }
 
 .app-header button:disabled {
   opacity: 0.45;
@@ -87,7 +89,7 @@ defineEmits<{
 .header-title {
   margin: 0;
   flex: 1;
-  font: 600 1.28rem/1.1 var(--phone-display);
+  font: 700 1rem/1.2 var(--phone-display);
 }
 
 .header-title:first-child {

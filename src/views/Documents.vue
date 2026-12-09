@@ -1,32 +1,39 @@
 <template>
   <div class="documents-page">
     <AppHeader 
-      title="Prove del caso"
+      :title="t('Prove del caso')"
       show-left-button
-      left-icon="fas fa-chevron-left"
       @left-click="goBack"
     />
 
     <div class="documents-content">
-      <section class="description-section">
-        <p>{{ visibleDocs.length }} documenti disponibili</p>
-      </section>
+      <div class="evidence-filters" role="group" :aria-label="t('Filtra le prove')">
+        <button type="button" :aria-pressed="!savedOnly" @click="savedOnly = false">{{ t('Tutte') }}</button>
+        <button type="button" :aria-pressed="savedOnly" @click="savedOnly = true">{{ t('Salvate') }}</button>
+      </div>
 
       <section class="gallery-section">
-        <MediaGrid :media="visibleDocs" empty-message="Nessun documento disponibile" />
+        <MediaGrid :media="displayedDocs" :pinned-ids="pinnedDocumentIds" @toggle-pin="togglePin"
+          :empty-message="savedOnly ? t('Nessuna prova salvata. Usa il segnalibro su una prova per ritrovarla qui.') : t('Nessuna prova disponibile')" />
       </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import MediaGrid from '../components/ui/MediaGrid.vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import { useDocuments } from '../composables/useDocuments'
 
 const router = useRouter()
-const { visibleDocs } = useDocuments()
+const { visibleDocs, pinnedDocumentIds, togglePin } = useDocuments()
+const savedOnly = ref(false)
+const displayedDocs = computed(() => savedOnly.value
+  ? visibleDocs.value.filter(document => pinnedDocumentIds.value.includes(document.id))
+  : visibleDocs.value)
 
 function goBack() {
   router.push('/')
@@ -38,11 +45,9 @@ function goBack() {
   flex: 1;
   min-height: 0;
   width: 100%;
-  width: 100%;
   display: flex;
   flex-direction: column;
   background: var(--phone-paper);
-  color: black;
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -63,10 +68,24 @@ function goBack() {
   display: none;
 }
 
-.description-section p {
-  margin: 0;
+.evidence-filters {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.evidence-filters button {
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--phone-line);
+  border-radius: 2rem;
+  background: transparent;
   color: var(--phone-muted);
-  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.evidence-filters button[aria-pressed="true"] {
+  color: var(--phone-accent);
+  background: var(--phone-tint);
+  border-color: transparent;
 }
 
 .gallery-section {

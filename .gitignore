@@ -6,3 +6,8 @@ dist
 # Compiled JavaScript from TypeScript
 src/**/*.js
 src/**/*.js.map
+
+# Playwright production build and diagnostics
+.playwright-dist/
+test-results/
+playwright-report/

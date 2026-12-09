@@ -76,6 +76,13 @@ pnpm run lint
 pnpm run validate:story
 ```
 
+Run the production-browser playthrough and evidence pin checks with Chromium.
+
+```bash
+pnpm exec playwright install chromium
+pnpm run test:e2e
+```
+
 ### Preview the production build
 
 ```bash

@@ -1,22 +1,29 @@
 <template>
   <div class="grid">
-    <button v-for="m in media" :key="m.id" type="button" class="card" :aria-label="m.alt || 'Apri prova'" @click="handleCardClick(m)">
-      <div v-if="m.type === 'image'" class="card-image">
-        <img :src="m.src" :alt="m.alt" />
-      </div>
-      <div v-else-if="m.type === 'pdf'" class="card-icon">
-        <div class="icon-wrapper">
-          <i class="fas fa-file-pdf"></i>
-          <span v-if="m.alt" class="icon-title">{{ m.alt }}</span>
+    <div v-for="m in media" :key="m.id" class="evidence-tile">
+      <button type="button" class="card" :aria-label="m.alt ? storyText(m.alt) : t('Apri prova')" @click="handleCardClick(m)">
+        <div v-if="m.type === 'image'" class="card-image">
+          <img :src="m.src" :alt="m.alt ? storyText(m.alt) : ''" />
         </div>
-      </div>
-      <div v-else-if="m.type === 'audio'" class="card-icon">
-        <div class="icon-wrapper">
-          <i class="fas fa-music"></i>
-          <span class="icon-title">{{ m.alt || 'Audio' }}</span>
+        <div v-else-if="m.type === 'pdf'" class="card-icon">
+          <div class="icon-wrapper">
+            <i class="fas fa-file-pdf"></i>
+            <span v-if="m.alt" class="icon-title">{{ storyText(m.alt) }}</span>
+          </div>
         </div>
-      </div>
-    </button>
+        <div v-else-if="m.type === 'audio'" class="card-icon">
+          <div class="icon-wrapper">
+            <i class="fas fa-music"></i>
+            <span class="icon-title">{{ m.alt ? storyText(m.alt) : 'Audio' }}</span>
+          </div>
+        </div>
+      </button>
+      <button v-if="pinnedIds" type="button" class="pin-button"
+        :aria-label="t('Salva prova: {title}', { title: m.alt ? storyText(m.alt) : t('Documento') })" :aria-pressed="pinnedIds.includes(m.id)"
+        @click="$emit('toggle-pin', m.id)">
+        <Bookmark :size="18" aria-hidden="true" />
+      </button>
+    </div>
   </div>
   <div v-if="media.length === 0" class="no-media">
     <p>{{ emptyMessage }}</p>
@@ -28,6 +35,9 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../../composables/useLanguage'
+import { storyText } from '../../composables/useStoryLanguage'
+import { Bookmark } from '@lucide/vue'
 import FullscreenMediaModal from './FullscreenMediaModal.vue'
 import { useImageViewer } from '../../composables/useImageViewer'
 import type { Document } from '../../types'
@@ -35,7 +45,10 @@ import type { Document } from '../../types'
 defineProps<{
   media: Document[]
   emptyMessage?: string
+  pinnedIds?: string[]
 }>()
+
+defineEmits<{ 'toggle-pin': [id: string] }>()
 
 const {
   fullscreenMedia, imageElement, imageTransform, zoomLevel, openFullscreen,
@@ -55,6 +68,28 @@ function handleCardClick(media: Document) {
   gap: 0.65rem;
   -webkit-overflow-scrolling: touch;
   align-items: start;
+}
+
+.evidence-tile {
+  min-width: 0;
+  display: grid;
+  justify-items: end;
+}
+
+.pin-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--phone-accent);
+}
+
+.pin-button[aria-pressed="true"] {
+  background: var(--phone-tint);
+  svg { fill: currentColor; }
 }
 
 .card {
@@ -105,7 +140,7 @@ function handleCardClick(media: Document) {
   flex-direction: column;
   align-items: center;
   gap: 0.5rem;
-  color: #666;
+  color: var(--phone-muted);
 }
 
 .icon-wrapper i {

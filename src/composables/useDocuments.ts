@@ -45,7 +45,16 @@ export function useDocuments() {
     return state.unlockedDocumentIds.includes(id)
   }
 
+  function togglePin(id: string) {
+    if (!isDocumentUnlocked(id) || !getDocumentById(id)) return
+    const index = state.pinnedDocumentIds.indexOf(id)
+    if (index === -1) state.pinnedDocumentIds.push(id)
+    else state.pinnedDocumentIds.splice(index, 1)
+  }
+
   return {
+    pinnedDocumentIds: computed(() => state.pinnedDocumentIds),
+    togglePin,
     fullDocsList,
     visibleDocs,
     unlockDocuments,

@@ -2,11 +2,11 @@
   <div class="lock-screen">
     <div class="lock-container">
       <div class="lock-icon">
-        <i class="fas fa-lock"></i>
+        <LockKeyhole :size="24" aria-hidden="true" />
       </div>
-      <h1>Vanity’s Love</h1>
-      <p>Inserisci il codice di accesso a cinque cifre</p>
-      <div v-if="error" class="error-msg">{{ error }}</div>
+      <h1>{{ t('Codice di accesso') }}</h1>
+      <p>{{ t('Inserisci le cinque cifre per sbloccare il telefono') }}</p>
+      <div v-if="error" class="error-msg" role="alert">{{ t(error) }}</div>
 
       <div class="pin-display">
         <span v-for="n in 5" :key="n" class="pin-dot" :class="{ filled: pin.length >= n }"></span>
@@ -14,7 +14,7 @@
 
       <Keypad 
         action-icon="fas fa-check"
-        action-label="Sblocca"
+        :action-label="t('Sblocca')"
         action-button-class="enter-btn"
         @digit="addDigit"
         @clear="clearPin"
@@ -27,6 +27,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
+import { LockKeyhole } from '@lucide/vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Keypad from '../components/ui/Keypad.vue'
@@ -36,7 +38,7 @@ import { LOCAL_STORAGE_KEYS } from '../composables/constants'
 const router = useRouter()
 const { config } = useAppConfig()
 const pin = ref('')
-const error = ref('')
+const error = ref<'' | 'Il codice deve essere di 5 cifre' | 'Codice errato'>('')
 
 function addDigit(digit: number) {
   if (pin.value.length < 5) {
@@ -84,7 +86,7 @@ function unlockApp() {
 }
 
 .lock-container {
-  background: var(--phone-paper);
+  background-color: var(--phone-paper);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -98,7 +100,12 @@ function unlockApp() {
 }
 
 .lock-icon {
-  font-size: 3rem;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--phone-tint);
   color: var(--phone-accent);
   margin-bottom: 1rem;
 }
@@ -106,12 +113,12 @@ function unlockApp() {
 h1 {
   margin: 0 0 0.5rem 0;
   color: var(--phone-ink);
-  font: 500 clamp(2.5rem, 9vw, 4rem)/1 var(--phone-display);
+  font: 740 clamp(2rem, 8vw, 3rem)/1.1 var(--phone-display);
 }
 
 p {
   margin: 0 0 1.5rem 0;
-  color: #666;
+  color: var(--phone-muted);
   font-size: 0.9rem;
 }
 
@@ -126,8 +133,8 @@ p {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid #ddd;
-  transition: background 0.2s;
+  border: 2px solid var(--phone-muted);
+  transition: background-color var(--motion-fast) var(--motion-out);
 }
 
 .pin-dot.filled {
@@ -135,4 +142,5 @@ p {
   border-color: var(--phone-accent);
 }
 
+.error-msg { color: var(--phone-warning); margin-bottom: 0.8rem; }
 </style>

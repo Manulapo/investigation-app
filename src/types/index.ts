@@ -65,12 +65,21 @@ export interface Contact {
 }
 
 // Game State Types
+export interface CallHistoryEntry {
+  number: string
+  timestamp: number
+  contactName?: string
+  outcome: Exclude<CallStatus, 'idle' | 'dialing'> | 'cancelled'
+}
+
 export interface GameState {
   version: 3
   completed: boolean
   unlockedDocumentIds: string[]
+  pinnedDocumentIds: string[]
   currentGlobalTurn: number
   chatHistories: Record<string, ContactHistory>
+  callHistory: CallHistoryEntry[]
   puzzleStatus: Record<string, PuzzleStatus>
   phoneUnlockedContacts: string[]
   totalHintsUsed: number

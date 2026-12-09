@@ -3,7 +3,6 @@
     <!-- Profile Header -->
     <AppHeader 
       show-left-button
-      left-icon="fas fa-chevron-left"
       @left-click="goToChat(contactId)"
     >
       <div class="contact-info">
@@ -21,18 +20,20 @@
 
     <!-- Description Section -->
     <div class="description-section" v-if="contact?.description">
-      <p>{{ contact.description }}</p>
+      <p>{{ storyText(contact.description) }}</p>
     </div>
 
     <!-- Media Section -->
     <div class="media-section">
       <p>Media</p>
-      <MediaGrid :media="unlockedMedia" empty-message="Nessun media" />
+      <MediaGrid :media="unlockedMedia" :empty-message="t('Nessun media')" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
+import { storyText } from '../composables/useStoryLanguage'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import registry from '../data/registry.json'
@@ -127,7 +128,7 @@ const unlockedMedia = computed(() => {
 
 .description-section p {
   margin: 0;
-  color: #333;
+  color: var(--phone-ink);
   line-height: 1.4;
   font-size: 0.95rem;
 }
@@ -141,7 +142,7 @@ const unlockedMedia = computed(() => {
 
 .media-section p {
   margin: 0 0 1rem 0;
-  color: #757575;
+  color: var(--phone-muted);
   font-size: .8rem;
 }
 </style>

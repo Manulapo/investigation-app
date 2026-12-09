@@ -1,51 +1,48 @@
 <template>
     <div class="help-page">
     <AppHeader 
-      title="Guida al caso"
+      :title="t('Guida al caso')"
       show-left-button
-      left-icon="fas fa-chevron-left"
       @left-click="goBack"
     />
 
     <div class="help-content">
       <section>
-        <h2>Come Giocare</h2>
-        <p>Benvenuto nel Progetto Detective! Questo è un gioco di investigazione dove devi risolvere enigmi comunicando con vari contatti.</p>
+        <h2>{{ t('Come Giocare') }}</h2>
+        <p>{{ t('Benvenuto nel Progetto Detective! Questo è un gioco di investigazione dove devi risolvere enigmi comunicando con vari contatti.') }}</p>
       </section>
 
       <section>
-        <h2>Invio dei Messaggi</h2>
-        <p>Per rispondere agli enigmi, usa il formato:</p>
-        <code>T{N}: la tua risposta</code>
-        <p>Dove {N} è il numero del turno (es: T1, T2, T3).</p>
+        <h2>{{ t('Invio dei Messaggi') }}</h2>
+        <p>{{ t('Apri la chat con l’enigma attivo, scrivi la risposta e inviala. Il turno è indicato sopra il campo di risposta.') }}</p>
       </section>
 
       <section>
-        <h2>Contatti</h2>
-        <p>Inizia dalla chat con Robert. Alcuni contatti si sbloccano chiamando i numeri che trovi durante l’indagine.</p>
+        <h2>{{ t('Contatti') }}</h2>
+        <p>{{ t('Inizia dalla chat con Robert. Alcuni contatti si sbloccano chiamando i numeri che trovi durante l’indagine.') }}</p>
       </section>
 
       <section>
-        <h2>Chiusura del caso</h2>
-        <p>Rispondi all’ultimo enigma di Rusty per leggere la conclusione. Quando appare «Caso chiuso», puoi rileggere le conversazioni e consultare le prove.</p>
+        <h2>{{ t('Chiusura del caso') }}</h2>
+        <p>{{ t('Rispondi all’ultimo enigma di Rusty per leggere la conclusione. Quando appare «Caso chiuso», puoi rileggere le conversazioni e consultare le prove.') }}</p>
       </section>
 
       <section>
-        <h2>Notifiche</h2>
-        <p>Riceverai notifiche quando nuovi contatti diventano disponibili o quando ci sono aggiornamenti importanti.</p>
+        <h2>{{ t('Notifiche') }}</h2>
+        <p>{{ t('Riceverai notifiche quando nuovi contatti diventano disponibili o quando ci sono aggiornamenti importanti.') }}</p>
       </section>
 
       <section>
-        <h2>Prove e Media</h2>
-        <p>Risolvendo gli enigmi, sbloccherai prove e media che puoi visualizzare nei profili dei contatti.</p>
+        <h2>{{ t('Prove e Media') }}</h2>
+        <p>{{ t('Risolvendo gli enigmi, sbloccherai prove e media che puoi visualizzare nei profili dei contatti.') }}</p>
       </section>
 
       <section>
-        <h2>Suggerimenti</h2>
+        <h2>{{ t('Suggerimenti') }}</h2>
         <ul>
-          <li>Presta attenzione alle parole chiave nelle risposte.</li>
-          <li>Se fai troppi errori, subirai un periodo di attesa.</li>
-          <li>Tocca il pulsante Suggerimento in alto nella chat per ricevere un indizio.</li>
+          <li>{{ t('Presta attenzione alle parole chiave nelle risposte.') }}</li>
+          <li>{{ t('Se fai troppi errori, subirai un periodo di attesa.') }}</li>
+          <li>{{ t('Tocca il pulsante Suggerimento in alto nella chat per ricevere un indizio.') }}</li>
         </ul>
       </section>
     </div>
@@ -53,13 +50,14 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
 import { useRouter } from 'vue-router'
 import AppHeader from '../components/layout/AppHeader.vue'
 
 const router = useRouter()
 
 function goBack() {
-  router.push('/')
+  router.push({ name: 'settings' })
 }
 </script>
 
@@ -113,7 +111,7 @@ function goBack() {
 }
 
 code {
-  background: #f0f0f0;
+  background: var(--phone-raised);
   padding: 0.2rem 0.4rem;
   border-radius: 4px;
   font-family: monospace;

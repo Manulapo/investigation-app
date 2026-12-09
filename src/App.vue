@@ -1,29 +1,38 @@
 <template>
   <div class="detective-phone">
     <div v-if="showLegacyRestart" class="legacy-restart" role="status">
-      <span>Il caso Ombra è stato aggiornato. I progressi precedenti sono stati azzerati e il caso riparte dall’inizio.</span>
-      <button type="button" @click="showLegacyRestart = false">Ho capito</button>
+      <span>{{ t('Il caso Ombra è stato aggiornato. I progressi precedenti sono stati azzerati e il caso riparte dall’inizio.') }}</span>
+      <button type="button" @click="showLegacyRestart = false">{{ t('Ho capito') }}</button>
     </div>
+    <PhoneStatus />
     <div class="app-container">
-      <router-view />
-      <PhoneNavigation v-if="route.name === 'list' || route.name === 'phone' || route.name === 'documents'" />
+      <RouterView v-slot="{ Component }">
+        <Transition name="phone-screen" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </RouterView>
+      <PhoneNavigation v-if="route.name === 'list' || route.name === 'phone' || route.name === 'documents' || route.name === 'settings'" />
     </div>
-    <DebugMenu v-if="route.name !== 'lock'" />
+    <DebugMenu v-if="isDev && isDebugPanelOpen && route.name !== 'lock'" @close="isDebugPanelOpen = false" />
     <ToastNotification v-if="$route.name !== 'lock' && $route.name !== 'documents'" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from './composables/useLanguage'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import PhoneStatus from './components/layout/PhoneStatus.vue'
 import PhoneNavigation from './components/layout/PhoneNavigation.vue'
 import DebugMenu from './components/DebugMenu.vue'
+import { isDebugPanelOpen } from './composables/debugPanel'
 import ToastNotification from './components/ToastNotification.vue'
 import { LOCAL_STORAGE_KEYS } from './composables/constants.js'
 
 import { useSaveManager } from './composables/useSaveManager'
 
 const showLegacyRestart = ref(useSaveManager().legacyRestart)
+const isDev = import.meta.env.DEV
 const router = useRouter()
 const route = useRoute()
 
@@ -77,7 +86,7 @@ router.afterEach(() => {
 #app .detective-phone {
   height: 100dvh;
   height: var(--phone-viewport, 100dvh);
-  max-width: 54rem;
+  max-width: 100%;
   margin-inline: auto;
   position: relative;
   isolation: isolate;
@@ -86,16 +95,39 @@ router.afterEach(() => {
   background: var(--phone-paper);
 }
 
+@media (min-width: 620px) and (min-height: 650px) {
+  #app .detective-phone {
+    height: calc(var(--phone-viewport, 100dvh) - 48px);
+    max-width: 31rem;
+    margin-block: 24px;
+    border: 6px solid #252b2a;
+    border-radius: 2rem;
+    overflow: hidden;
+    box-shadow: 0 22px 65px #17252040;
+  }
+}
+
+.phone-screen-enter-active {
+  transition: opacity 180ms var(--motion-out), translate 180ms var(--motion-out);
+}
+
+.phone-screen-enter-from { opacity: 0.6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-screen-enter-from { translate: 0 8px; }
+}
+
 .legacy-restart {
-  position: fixed;
+  position: absolute;
   inset: auto 1rem 1rem;
   z-index: 10000;
   display: flex;
   gap: 1rem;
   align-items: center;
   padding: 1rem;
-  background: var(--phone-dark);
-  color: white;
+  background: var(--phone-surface);
+  color: var(--phone-ink);
+  border: 1px solid var(--phone-line);
   border-radius: 0.75rem;
 }
 

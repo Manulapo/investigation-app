@@ -1,26 +1,49 @@
 <template>
   <div class="phone-dialer">
     <AppHeader 
-      title="Telefono"
+      :title="t('Telefono')"
       show-left-button
-      left-icon="fas fa-arrow-left"
       @left-click="goBack"
     />
     
+    <div v-if="callStatus === 'idle'" class="dialer-tools">
+      <div class="section-switcher" :class="{ 'history-selected': showHistory }" role="group" :aria-label="t('Sezione telefono')">
+        <button type="button" :aria-pressed="!showHistory" @click="showHistory = false">
+          <Grid3x3 :size="16" aria-hidden="true" /> {{ t('Tastierino') }}
+        </button>
+        <button type="button" :aria-pressed="showHistory" @click="showHistory = true">
+          <History :size="16" aria-hidden="true" /> {{ t('Storico chiamate') }}
+        </button>
+      </div>
+    </div>
+
+    <section v-if="callStatus === 'idle' && showHistory" class="call-history" aria-labelledby="call-history-title">
+      <h1 id="call-history-title">{{ t('Storico chiamate') }}</h1>
+      <p v-if="!callHistory.length">{{ t('Nessuna chiamata effettuata.') }}</p>
+      <ul v-else>
+        <li v-for="(call, index) in callHistory" :key="index">
+          <div class="history-details">
+            <strong>{{ call.contactName || call.number }}</strong>
+            <span v-if="call.contactName">{{ call.number }}</span>
+            <span>{{ t(callOutcomes[call.outcome]) }}</span>
+            <time :datetime="new Date(call.timestamp).toISOString()">{{ callDate.format(call.timestamp) }}</time>
+          </div>
+          <button type="button" class="redial-button" :aria-label="t('Componi di nuovo {number}', { number: call.number })" @click="prepareRedial(call.number)">
+            <Phone :size="19" aria-hidden="true" />
+          </button>
+        </li>
+      </ul>
+    </section>
+
     <!-- Initial Dialer State -->
-    <div v-if="callStatus === 'idle'" class="dialer-container">
-      <div class="phone-icon">
-        <i class="fas fa-phone"></i>
-      </div>
+    <div v-else-if="callStatus === 'idle'" class="dialer-container">
+      <output class="number-display" :aria-label="t('Numero da chiamare')">
+        {{ phoneNumber || t('Componi il numero') }}
+      </output>
 
-      
-      <div class="number-display">
-        {{ phoneNumber || '—' }}
-      </div>
-
-      <Keypad 
+      <Keypad show-letters
         action-icon="fas fa-phone"
-        action-label="Chiama"
+        :action-label="t('Chiama')"
         action-button-class="call-btn"
         :action-disabled="!phoneNumber"
         @digit="addDigit"
@@ -34,10 +57,13 @@
       <div class="phone-icon dialing">
         <i class="fas fa-phone"></i>
       </div>
-      <h1>Chiamata in corso...</h1>
+      <h1>{{ t('Chiamata in corso…') }}</h1>
       <p class="dialing-number">{{ dialedNumber }}</p>
+      <button class="back-to-dialer-btn hang-up" @click="resetDialer">
+        <PhoneOff :size="18" aria-hidden="true" /> {{ t('Annulla chiamata') }}
+      </button>
       
-      <div class="spinner"></div>
+      <div class="spinner" aria-hidden="true"></div>
     </div>
 
     <!-- Call Rejected State -->
@@ -46,7 +72,7 @@
         <i class="fas fa-phone-slash"></i>
       </div>
       <h1>{{ contactName }}</h1>
-      <p>{{ contactName }} non risponde</p>
+      <p>{{ t('{name} non risponde', { name: contactName }) }}</p>
       
       <button class="back-to-dialer-btn" @click="resetDialer">
         Torna al tastierino
@@ -59,9 +85,9 @@
         <i class="fas fa-phone"></i>
       </div>
       <h1>{{ contactName }}</h1>
-      <p>Chiamata accettata. Reindirizzamento alla chat...</p>
+      <p>{{ t('Chiamata accettata. Reindirizzamento alla chat...') }}</p>
       
-      <div class="spinner"></div>
+      <div class="spinner" aria-hidden="true"></div>
     </div>
 
     <!-- Number Not Found State -->
@@ -69,8 +95,8 @@
       <div class="phone-icon not-found">
         <i class="fas fa-times-circle"></i>
       </div>
-      <h1>Numero Inesistente</h1>
-      <p>Il numero {{ dialedNumber }} non esiste</p>
+      <h1>{{ t('Numero Inesistente') }}</h1>
+      <p>{{ t('Il numero {number} non esiste', { number: dialedNumber }) }}</p>
       
       <button class="back-to-dialer-btn" @click="resetDialer">
       <i class="fas fa-phone"></i>
@@ -81,15 +107,28 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import { language, t } from '../composables/useLanguage'
+import { Grid3x3, History, Phone, PhoneOff } from '@lucide/vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Keypad from '../components/ui/Keypad.vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import { usePhone } from '../composables/usePhone'
+import { usePhoneSounds } from '../composables/usePhoneSounds'
+import type { CallHistoryEntry } from '../types'
 
 const router = useRouter()
 const phoneNumber = ref('')
-const { callStatus, dialedNumber, contactName, acceptedContactId, makeCall, resetCall } = usePhone()
+const showHistory = ref(false)
+const { callHistory, callStatus, dialedNumber, contactName, acceptedContactId, makeCall, resetCall } = usePhone()
+const sounds = usePhoneSounds()
+const callDate = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'short', timeStyle: 'short' }))
+const callOutcomes: Record<CallHistoryEntry['outcome'], Parameters<typeof t>[0]> = {
+  accepted: 'Accettata',
+  rejected: 'Nessuna risposta',
+  'not-found': 'Numero inesistente',
+  cancelled: 'Annullata'
+}
 
 const emit = defineEmits<{
   dial: [number: string]
@@ -99,6 +138,10 @@ let redirectTimer: ReturnType<typeof setTimeout> | undefined
 
 // Watch for call accepted status and navigate to chat
 watch(callStatus, (newStatus) => {
+  sounds.stop()
+  if (newStatus === 'dialing') sounds.ring()
+  if (newStatus === 'rejected' || newStatus === 'not-found') sounds.noAnswer()
+
   if (newStatus === 'accepted' && acceptedContactId.value) {
     // Wait 2 seconds to show the "Call Accepted" screen, then navigate
     redirectTimer = setTimeout(() => {
@@ -109,11 +152,14 @@ watch(callStatus, (newStatus) => {
 
 onUnmounted(() => {
   clearTimeout(redirectTimer)
+  sounds.dispose()
   resetCall()
 })
 
 function addDigit(digit: number) {
   if (phoneNumber.value.length < 10) {
+    sounds.unlock()
+    sounds.digit(digit)
     phoneNumber.value += digit.toString()
   }
 }
@@ -122,8 +168,14 @@ function deleteDigit() {
   phoneNumber.value = phoneNumber.value.slice(0, -1)
 }
 
+function prepareRedial(number: string) {
+  phoneNumber.value = number
+  showHistory.value = false
+}
+
 async function handleMakeCall() {
   if (phoneNumber.value) {
+    sounds.unlock()
     emit('dial', phoneNumber.value)
     await makeCall(phoneNumber.value)
   }
@@ -135,6 +187,11 @@ function resetDialer() {
 }
 
 function goBack() {
+  if (showHistory.value) {
+    showHistory.value = false
+    return
+  }
+  sounds.stop()
   router.push('/')
 }
 </script>
@@ -164,6 +221,114 @@ function goBack() {
   width: 100%;
 }
 
+.dialer-tools {
+  display: flex;
+  justify-content: center;
+  padding: 0.65rem 0.75rem 0;
+}
+
+.section-switcher {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 22rem);
+  padding: 0.2rem;
+  border-radius: 0.8rem;
+  background: var(--phone-raised);
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0.2rem auto 0.2rem 0.2rem;
+    width: calc(50% - 0.2rem);
+    border-radius: 0.6rem;
+    background: var(--phone-surface);
+    transition: transform 240ms var(--motion-out);
+  }
+
+  &.history-selected::before { transform: translateX(100%); }
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding: 0.2rem;
+    border: 0;
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--phone-muted);
+    font-weight: 650;
+    transition: color 160ms var(--motion-out);
+
+    &[aria-pressed='true'] { color: var(--phone-accent); }
+    svg { flex: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before, button { transition: none; }
+  }
+}
+
+.redial-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.6rem;
+  padding-inline: 0.65rem;
+  background: transparent;
+  color: var(--phone-accent);
+  font-weight: 650;
+
+  &:hover { background: var(--phone-raised); }
+}
+
+.call-history {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem 1rem;
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--phone-line);
+  }
+}
+
+.history-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  span, time {
+    color: var(--phone-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.redial-button {
+  flex: none;
+  min-width: 2.75rem;
+}
+
 .phone-icon {
   font-size: 3rem;
   color: var(--phone-accent);
@@ -175,16 +340,16 @@ function goBack() {
   }
 
   &.accepted {
-    color: #25d366;
+    color: var(--phone-accent);
     animation: pulse-icon 1.5s ease-in-out infinite;
   }
 
   &.rejected {
-    color: #e53935;
+    color: var(--phone-warning);
   }
 
   &.not-found {
-    color: #ff9800;
+    color: var(--phone-warning);
   }
 }
 
@@ -201,13 +366,13 @@ function goBack() {
 
 h1 {
   margin: 0 0 0.5rem 0;
-  color: #333;
+  color: var(--phone-ink);
   font-size: 1.5rem;
 }
 
 p {
   margin: 0 0 1.5rem 0;
-  color: #666;
+  color: var(--phone-muted);
   font-size: 0.9rem;
 }
 
@@ -237,45 +402,42 @@ p {
   margin-top: 2rem;
   padding: 0.75rem 2rem;
   background: var(--phone-accent);
-  color: white;
+  color: var(--phone-on-accent);
   border: none;
   border-radius: 8px;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--motion-fast) var(--motion-out), transform var(--motion-fast) var(--motion-out);
 
   &:hover {
     background: var(--phone-accent-hover);
-    transform: scale(1.05);
+
   }
 
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
   }
 }
 
 .number-display {
   min-height: 2rem;
-  font-size: 1.8rem;
-  color: #333;
-  letter-spacing: 3px;
+  font-size: clamp(1.1rem, 5vw, 2rem);
+  color: var(--phone-ink);
+  font-variant-numeric: tabular-nums;
   margin-bottom: 2rem;
-  font-weight: 300;
+  font-weight: 540;
 }
 
-.copyright {
-  position: absolute;
-  bottom: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 0.5rem;
-  color: #e7e7e7;
-  width: 100%;
-  text-align: center;
+.hang-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  background: var(--phone-raised);
+  color: var(--phone-warning);
 
-  p {
-    margin: 0;
-  }
+  &:hover { background: var(--phone-line); }
 }
+
 </style>

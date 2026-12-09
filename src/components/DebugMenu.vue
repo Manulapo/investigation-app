@@ -1,10 +1,13 @@
 <template>
-  <div v-if="isDev" ref="debugMenuElement" class="debug-menu">
+  <div ref="debugMenuElement" class="debug-menu">
     <div class="debug-heading">
       <div class="debug-heading">
       <Bug :size="16" :stroke-width="2" aria-hidden="true" />
       <span>Debug</span></div>
       <span class="level-display">Level {{ currentLevel }}</span>
+      <button type="button" aria-label="Chiudi pannello di debug" @click="$emit('close')">
+        <X :size="16" aria-hidden="true" />
+      </button>
     </div>
     <div class="debug-menu-inner">
       <button title="Reset completo" aria-label="Reset completo" @click="reset">
@@ -29,7 +32,7 @@ import { useNotification } from '../composables/useNotification'
 import { useRouter } from 'vue-router'
 import registry from '../data/registry.json'
 import { contactDataMap } from '../data/contactDataMap'
-import { Bell, Bug, Check, RotateCcw } from '@lucide/vue'
+import { Bell, Bug, Check, RotateCcw, X } from '@lucide/vue'
 import type { StoryContact } from '../types'
 import { EVENT_TYPES, LOCAL_STORAGE_KEYS } from '../composables/constants'
 
@@ -37,7 +40,7 @@ const { state, resetProgress, resetProgressForDebug } = useGameSession()
 const { show } = useNotification()
 const router = useRouter()
 const debugMenuElement = ref<HTMLElement | null>(null)
-const isDev = import.meta.env.DEV
+defineEmits<{ close: [] }>()
 
 const currentLevel = computed(() => state.currentGlobalTurn)
 const minLevel = 1
@@ -105,7 +108,7 @@ function autoSolve() {
     const keywords = puzzle?.solution?.keywords
 
     if (Array.isArray(keywords) && keywords.length > 0) {
-      const answer = `T${state.currentGlobalTurn}: ${keywords.join(' ')}`
+      const answer = keywords.join(' ')
       window.dispatchEvent(new CustomEvent('debug-auto-solve', { detail: { answer } }))
     } else {
       console.warn(`No puzzle found for ${contactId} at turn ${state.currentGlobalTurn}`)

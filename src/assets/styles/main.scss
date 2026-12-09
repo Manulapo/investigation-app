@@ -20,7 +20,7 @@ a {
   transition: color 0.15s;
   
   &:hover {
-    color: $primary;
+    color: var(--phone-accent);
   }
 }
 
@@ -30,15 +30,15 @@ a {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--phone-paper);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888;
+  background: var(--phone-line);
   border-radius: 4px;
   
   &:hover {
-    background: #555;
+    background: var(--phone-muted);
   }
 }
 
@@ -56,22 +56,27 @@ a {
 }
 
 :root {
-  --phone-dark: #221b23;
-  --phone-ink: #30252c;
-  --phone-muted: #6c5963;
-  --phone-paper: #f4eee7;
-  --phone-surface: #fffaf4;
-  --phone-line: #dfd1cb;
-  --phone-tint: #f0dfe5;
-  --phone-accent: #702b40;
-  --phone-accent-hover: #562232;
-  --phone-display: Georgia, 'Times New Roman', serif;
+  --phone-dark: #172520;
+  --phone-ink: #17211b;
+  --phone-muted: #52645a;
+  --phone-paper: #f1f5f2;
+  --phone-surface: #ffffff;
+  --phone-raised: #eef2ee;
+  --phone-line: #d7e1d9;
+  --phone-tint: #d8f2e1;
+  --phone-accent: #176646;
+  --phone-accent-hover: #104f35;
+  --phone-on-accent: #ffffff;
+  --phone-warning: #a43127;
+  --phone-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --motion-fast: 150ms;
+  --motion-out: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
 
 html, body, #app {
   color: var(--phone-ink);
-  background: var(--phone-dark);
+  background: #e8eee8;
 }
 
 button, input {
@@ -112,6 +117,7 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

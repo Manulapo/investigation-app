@@ -131,7 +131,7 @@ export function useGameSession() {
     })
   }
 
-  function submitAnswer(contactId: string, input: string): SubmissionResult {
+  function submitAnswer(contactId: string, input: string, message = input): SubmissionResult {
     if (state.completed) return { status: STATUS_TYPES.error, text: 'Caso chiuso' }
 
     const contact = registry.find(item => item.id === contactId)
@@ -141,7 +141,7 @@ export function useGameSession() {
     }
 
     initializeContact(contactId)
-    addUserMessage(contactId, input)
+    addUserMessage(contactId, message)
 
     const turn = state.currentGlobalTurn
     const key = preQuestionKey(contactId, turn)

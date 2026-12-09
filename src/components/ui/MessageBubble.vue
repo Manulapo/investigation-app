@@ -1,30 +1,30 @@
 <template>
-  <div class="message-row" :class="{ 'is-user': sender === 'user', 'is-contact': sender === 'contact' }">
+  <div class="message-row" :class="{ 'is-user': sender === 'user', 'is-contact': sender === 'contact' && !noteText, 'is-note': noteText }">
     <div class="bubble">
-      <p v-if="content" class="text">{{ content }}</p>
+      <p v-if="content" class="text">{{ noteText || displayContent }}</p>
       <div v-if="media && media.length > 0" class="media-gallery">
         <div v-for="(item, idx) in media" :key="idx" class="media-item">
           <button v-if="item.type === 'image'" type="button" class="media-button"
-            :aria-label="item.alt || 'Apri prova'" @click="openFullscreen(item)">
+            :aria-label="item.alt ? storyText(item.alt) : t('Apri prova')" @click="openFullscreen(item)">
             <img :src="item.src" alt="" class="media-image" />
           </button>
           <div v-else-if="item.type === 'pdf'" class="pdf-container">
             <a :href="item.src" target="_blank" class="pdf-preview">
               <i class="fas fa-file-pdf"></i>
-              <span>{{ item.alt || 'Documento PDF' }}</span>
+              <span>{{ item.alt ? storyText(item.alt) : t('Documento PDF') }}</span>
               <i class="fas fa-chevron-right"></i>
             </a>
           </div>
           <div v-else-if="item.type === 'audio'" class="pdf-container">
             <a :href="getMediaSrc(item.src, 'audio')" target="_blank" class="pdf-preview">
               <i class="fas fa-music"></i>
-              <span>{{ item.alt || 'Audio' }}</span>
+              <span>{{ item.alt ? storyText(item.alt) : 'Audio' }}</span>
               <i class="fas fa-chevron-right"></i>
             </a>
           </div>
         </div>
       </div>
-      <span class="timestamp">
+      <span v-if="!noteText" class="timestamp">
       <i v-if="sender === 'user'" class="fas fa-check"></i>
       {{ formattedTime }}</span>
     </div>
@@ -32,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../../composables/useLanguage'
+import { storyText } from '../../composables/useStoryLanguage'
 import { computed } from 'vue'
 import { format } from 'date-fns'
 import type { Media } from '../../types'
@@ -46,6 +48,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   openFullscreen: [media: { type: 'image'; src: string; alt?: string }]
 }>()
+
+const displayContent = computed(() => props.sender === 'contact' ? storyText(props.content) : props.content)
+const noteText = computed(() => props.sender === 'contact'
+  ? displayContent.value.trim().match(/^\*((?:Nota|Note):[\s\S]+)\*$/i)?.[1]
+  : undefined)
 
 const convertGoogleDriveUrl = (url: string): string => {
   // Convert Google Drive view/preview links to streamable format
@@ -96,16 +103,21 @@ function openFullscreen(media: Media) {
     justify-content: flex-start;
     margin: 0;
   }
+
+  &.is-note {
+    justify-content: center;
+    margin: 0.25rem 0;
+  }
 }
 
 .bubble {
   max-width: min(88%, 62ch);
-  padding: 0.6rem 0.9rem;
-  border-radius: 12px;
+  padding: 0.48rem 0.72rem;
+  border-radius: 15px;
   word-wrap: break-word;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.15rem;
 
   .is-user & {
     background: var(--phone-tint);
@@ -120,12 +132,24 @@ function openFullscreen(media: Media) {
     border-bottom-left-radius: 2px;
     box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
   }
+
+  .is-note & {
+    max-width: min(80%, 48ch);
+    background: #dce2de;
+    color: var(--phone-muted);
+    text-align: center;
+  }
 }
 
 .text {
   margin: 0;
   font-size: 0.95rem;
   line-height: 1.45;
+
+  .is-note & {
+    font-size: 0.8rem;
+    font-style: italic;
+  }
 }
 
 .media-gallery {
@@ -166,7 +190,7 @@ function openFullscreen(media: Media) {
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: #f5f5f5;
+  background: var(--phone-surface);
   border: 1px solid #e0e0e0;
   border-radius: 8px;
   color: var(--phone-accent);
@@ -182,7 +206,7 @@ function openFullscreen(media: Media) {
     &.fa-chevron-right {
       margin-left: auto;
       font-size: 1rem;
-      color: #999;
+      color: var(--phone-muted);
     }
     
     &.fa-music {
@@ -199,7 +223,7 @@ function openFullscreen(media: Media) {
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.75rem 1rem;
-    background: #f5f5f5;
+    background: var(--phone-surface);
     border: 1px solid #e0e0e0;
     border-radius: 8px;
     margin: 0.5rem 0;
@@ -213,7 +237,7 @@ function openFullscreen(media: Media) {
   
   .audio-label {
     font-size: 0.85rem;
-    color: #666;
+    color: var(--phone-muted);
     font-weight: 500;
   }
 }

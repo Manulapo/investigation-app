@@ -1,37 +1,28 @@
 <template>
   <div class="chat-list-wrapper">
     <AppHeader 
-      title="Vanity’s Love"
-      show-left-button
-      left-icon="fas fa-bars"
       :level="currentLevel"
       :show-level="!state.completed"
-      @left-click="toggleMenu"
-    />
+    >
+      <h1>Chat</h1>
+    </AppHeader>
 
-    <p v-if="state.completed" class="case-status" role="status">Caso chiuso</p>
-
-    <!-- Side Menu -->
-    <SideMenu
-      :menu-open="menuOpen"
-      @close-menu="closeMenu"
-      @reset-game="resetGame"
-      @lock-chat="lockChat"
-      @go-to-help="goToHelp"
-      @go-to-documents="goToDocuments"
-    />
+    <p v-if="state.completed" class="case-status" role="status">{{ t('Caso chiuso') }}</p>
 
     <div class="inbox-heading">
-      <h1>Chat</h1>
-      <div class="inbox-filters" role="group" aria-label="Filtra le chat">
-        <button type="button" :aria-pressed="!unreadOnly" @click="unreadOnly = false">Tutte</button>
-        <button type="button" :aria-pressed="unreadOnly" @click="unreadOnly = true">Non lette</button>
+      <label class="chat-search">
+        <Search :size="18" aria-hidden="true" />
+        <input v-model="query" type="search" :aria-label="t('Cerca contatti')" :placeholder="t('Cerca contatti')" />
+      </label>
+      <div class="inbox-filters" role="group" :aria-label="t('Filtra le chat')">
+        <button type="button" :aria-pressed="!unreadOnly" @click="unreadOnly = false">{{ t('Tutte') }}</button>
+        <button type="button" :aria-pressed="unreadOnly" @click="unreadOnly = true">{{ t('Non lette') }}</button>
       </div>
     </div>
 
     <div class="contacts-list">
       <p v-if="!filteredContacts.length" class="empty-state">
-        {{ unreadOnly ? 'Nessuna chat da leggere' : 'Nessun contatto disponibile' }}
+        {{ query.trim() ? t('Nessun contatto trovato') : unreadOnly ? t('Nessuna chat da leggere') : t('Nessun contatto disponibile') }}
       </p>
       <ContactItem
         v-for="contact in filteredContacts"
@@ -44,17 +35,17 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '../composables/useLanguage'
+import { Search } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import registry from '../data/registry.json'
 import ContactItem from '../components/ui/ContactItem.vue'
-import SideMenu from '../components/ui/SideMenu.vue'
 import AppHeader from '../components/layout/AppHeader.vue'
 import { useGameSession } from '../composables/useGameSession'
-import { LOCAL_STORAGE_KEYS } from '../composables/constants'
 
 const router = useRouter()
-const { state, getMessages, hasUnread, initializeContact, resetProgress } = useGameSession()
+const { state, getMessages, hasUnread, initializeContact } = useGameSession()
 
 // Helper function to get the last message timestamp for a contact
 const getLastTimestamp = (contactId: string): number => {
@@ -83,11 +74,14 @@ const visibleContacts = computed(() => {
 })
 const currentLevel = computed(() => state.currentGlobalTurn)
 
-const menuOpen = ref(false)
 const unreadOnly = ref(false)
-const filteredContacts = computed(() => unreadOnly.value
-  ? visibleContacts.value.filter(contact => hasUnread(contact.id))
-  : visibleContacts.value)
+const query = ref('')
+const filteredContacts = computed(() => {
+  const name = query.value.trim().toLocaleLowerCase('it')
+  return visibleContacts.value.filter(contact =>
+    (!unreadOnly.value || hasUnread(contact.id)) && contact.name.toLocaleLowerCase('it').includes(name)
+  )
+})
 
 // Initialization is centralized and idempotent. The watcher also covers
 // contacts that become visible after a global turn advances.
@@ -99,41 +93,6 @@ function goToChat(contactId: string) {
   router.push(`/chat/${contactId}`)
 }
 
-function goToHelp() {
-  router.push('/help')
-  closeMenu()
-}
-
-function goToDocuments() {
-  router.push('/documents')
-  closeMenu()
-}
-
-function toggleMenu() {
-  menuOpen.value = !menuOpen.value
-}
-
-function closeMenu() {
-  menuOpen.value = false
-}
-
-function resetGame() {
-  if (confirm('Sei sicuro di voler resettare il gioco? Tutti i progressi verranno persi.')) {
-    resetProgress()
-    localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
-    localStorage.setItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked, 'true')
-    closeMenu()
-    router.push('/lock')
-  }
-}
-
-function lockChat() {
-  localStorage.setItem(LOCAL_STORAGE_KEYS.chatLocked, 'true')
-  localStorage.setItem(LOCAL_STORAGE_KEYS.hasBeenUnlocked, 'true')
-  closeMenu()
-  router.push('/lock')
-}
-
 </script>
 
 <style scoped>
@@ -142,15 +101,42 @@ function lockChat() {
 }
 
 .inbox-heading {
-  padding: 1.2rem 1.25rem 0.8rem;
+  padding: 0.45rem 1rem 0.65rem;
   border-bottom: 1px solid var(--phone-line);
 }
 
 h1 {
-  font: 500 clamp(2rem, 5vw, 2.7rem)/1.05 var(--phone-display);
+  font: 740 clamp(1.5rem, 5vw, 1.85rem)/1.05 var(--phone-display);
   letter-spacing: -0.03em;
-  margin: 0 0 0.9rem;
+  color: var(--phone-accent);
+  margin: 0;
 }
+
+.chat-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 1.5rem;
+  background: var(--phone-raised);
+  color: var(--phone-muted);
+  padding-inline: 0.8rem;
+  margin-bottom: 0.85rem;
+}
+
+.chat-search:focus-within { outline: 2px solid var(--phone-accent); }
+
+.chat-search input {
+  background: transparent;
+  color: var(--phone-ink);
+  border: 0;
+  outline: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.chat-search input::placeholder { color: var(--phone-muted); }
 
 .inbox-filters {
   display: flex;

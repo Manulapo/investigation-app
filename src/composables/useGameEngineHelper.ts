@@ -13,6 +13,19 @@ import type {
 import { asArray } from '../utils/arrayHelpers'
 import { EVENT_TYPES, INPUT_PATTERN } from './constants'
 
+const englishAnswerAliases: Readonly<Record<string, readonly string[]>> = {
+  allergia: ['allergy', 'allergic'],
+  bngum: ['bnjvm'],
+  dissanguamento: ['exsanguination', 'bleeding'],
+  grezzo: ['raw', 'unprocessed'],
+  scantinato: ['basement', 'cellar'],
+  si: ['yes'],
+  tallio: ['thallium'],
+  volpe: ['fox'],
+  zafferano: ['saffron'],
+  zinco: ['zinc']
+}
+
 export const useGameEngineHelper = () => {
 
   const penaltyResponses: string[] = penaltyResponsesData
@@ -160,7 +173,12 @@ export const useGameEngineHelper = () => {
     const words = answer.toLowerCase().split(/\W+/).filter(Boolean)
     const keywords = (puzzleEvent.solution?.keywords || []).map(keyword => keyword.toLowerCase())
 
-    return keywords.length > 0 && keywords.every(keyword => words.includes(keyword))
+    const usesQueensTears = /\bqueen(?:['’]s|s) tears\b/i.test(answer)
+    return keywords.length > 0 && keywords.every(keyword =>
+      words.includes(keyword) ||
+      englishAnswerAliases[keyword]?.some(alias => words.includes(alias)) ||
+      (usesQueensTears && ['lacrime', 'della', 'regina'].includes(keyword))
+    )
   }
 
   return {

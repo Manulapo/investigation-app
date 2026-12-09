@@ -5,10 +5,10 @@
          <Avatar :src="getContact(toast.contactId)?.avatar!" :alt="getContact(toast.contactId)?.name" class="avatar" />
         <div class="content">
           <div class="name">{{ getContact(toast.contactId)?.name }}</div>
-          <div class="message">{{ toast.text }}</div>
+          <div class="message">{{ storyText(toast.text) }}</div>
         </div>
       </div>
-      <div v-else>{{ toast.text }}</div>
+      <div v-else>{{ storyText(toast.text) }}</div>
       <div class="progress-bar" :style="{ width: getProgressWidth(toast) + '%' }"></div>
     </div>
   </div>
@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { storyText } from '../composables/useStoryLanguage'
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import registry from '../data/registry.json'
 import { toasts } from '../composables/useNotification'
@@ -82,8 +83,8 @@ function handleClick(toast: any) {
 
 <style scoped lang="scss">
 .toast-wrap {
-  position: fixed;
-  top: 0;
+  position: absolute;
+  top: 1.85rem;
   left: 0;
   right: 0;
   z-index: 1000;
@@ -92,9 +93,9 @@ function handleClick(toast: any) {
 }
 
 .toast {
-  background: white;
+  background: var(--phone-raised);
   padding: .6rem .75rem;
-  border-radius: 6px;
+  border-radius: 0.8rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
   margin-bottom: .5rem;
   transition: background 0.2s;
@@ -102,13 +103,13 @@ function handleClick(toast: any) {
   pointer-events: auto;
   position: relative;
   overflow: hidden;
-  animation: slideIn 0.5s ease-out;
+  animation: slideIn 180ms var(--motion-out);
 
   &.clickable {
     cursor: pointer;
 
     &:hover {
-      background: #f5f5f5;
+      background: var(--phone-tint);
     }
   }
 }
@@ -118,14 +119,14 @@ function handleClick(toast: any) {
   bottom: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, #25d366, #128c7e);
+  background: var(--phone-accent);
   transition: width 0.08s linear;
   border-radius: 0 0 6px 6px;
 }
 
 @keyframes slideIn {
   from {
-    transform: translateY(-100%);
+    transform: translateY(-8px);
     opacity: 0;
   }
   to {
@@ -156,12 +157,12 @@ function handleClick(toast: any) {
 .name {
   font-weight: 600;
   font-size: 0.9rem;
-  color: #075e54;
+  color: var(--phone-accent);
 }
 
 .message {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--phone-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

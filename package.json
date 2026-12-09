@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
+    "test:e2e": "pnpm run build --outDir .playwright-dist && playwright test",
     "typecheck": "vue-tsc --noEmit",
     "validate:story": "vite-node scripts/validate-story.ts",
     "prebuild": "pnpm run validate:story",
@@ -25,6 +26,7 @@
     "vue-router": "^4.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@typescript-eslint/parser": "^8.18.0",
     "@vitejs/plugin-vue": "^5.0.0",
     "eslint": "^8.0.0",

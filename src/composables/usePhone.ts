@@ -1,7 +1,7 @@
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import registry from '../data/registry.json'
 import { useGameSession } from './useGameSession'
-import type { CallStatus, Contact } from '../types'
+import type { CallHistoryEntry, CallStatus, Contact } from '../types'
 import { CALL_STATUS } from './constants'
 
 export function usePhone() {
@@ -18,36 +18,42 @@ export function usePhone() {
 
   async function makeCall(number: string) {
     const attempt = ++callAttempt
-    const caseHistory = state.chatHistories
+    const history = state.callHistory
+    const entry = reactive<CallHistoryEntry>({
+      number,
+      timestamp: Date.now(),
+      outcome: 'cancelled'
+    })
+    history.unshift(entry)
     dialedNumber.value = number
     callStatus.value = CALL_STATUS.dialing
 
     // Simulate dialing for 4 seconds
     await new Promise(resolve => setTimeout(resolve, 4000))
 
-    if (attempt !== callAttempt || caseHistory !== state.chatHistories) return
+    if (attempt !== callAttempt || history !== state.callHistory) return
 
     const contact = findContactByPhone(number)
 
     if (!contact) {
       // Number doesn't exist in registry
-      callStatus.value = CALL_STATUS.notFound
+      callStatus.value = entry.outcome = CALL_STATUS.notFound
       return
     }
+
+    contactName.value = entry.contactName = contact.name
 
     // Check if the contact is available (turn requirement met)
     if (state.currentGlobalTurn >= contact.visibleAtTurn) {
       // Call accepted - contact is available
-      contactName.value = contact.name
       acceptedContactId.value = contact.id
-      callStatus.value = CALL_STATUS.accepted
+      callStatus.value = entry.outcome = CALL_STATUS.accepted
 
       // Unlock the contact by phone call
       unlockContactByPhone(contact.id)
     } else {
       // Call rejected - turn requirement not met
-      contactName.value = contact.name
-      callStatus.value = CALL_STATUS.rejected
+      callStatus.value = entry.outcome = CALL_STATUS.rejected
     }
   }
 
@@ -60,6 +66,7 @@ export function usePhone() {
   }
 
   return {
+    callHistory: computed(() => state.callHistory),
     callStatus,
     dialedNumber,
     contactName,

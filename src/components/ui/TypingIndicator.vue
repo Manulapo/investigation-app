@@ -14,7 +14,7 @@
   margin-top: 0.7rem;
   border-radius: 12px;
   border-bottom-left-radius: 2px;
-  background: #fff;
+  background: var(--phone-surface);
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.1);
 }
 
@@ -22,7 +22,7 @@
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 50%;
-  background: #9aa4b2;
+  background: var(--phone-muted);
   animation: typing-pulse 1.2s infinite ease-in-out;
 
   &:nth-child(2) {
