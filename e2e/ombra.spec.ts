@@ -35,14 +35,14 @@ test('switches the interface to English from Settings and remembers the choice',
   await expect(page.getByRole('button', { name: 'Keypad' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('link', { name: 'Chat' }).click()
-  await contactRow(page, 'Robert').click()
+  await contactRow(page, 'Robert Redford').click()
   await expect(page.getByText('Welcome. I’m your informant on the Thorne case.')).toBeVisible()
   await expect(page.getByText('Before we begin, I need to know I can trust you.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Hint', exact: true }).click()
   await expect(page.getByText('Remember, I need a first and last name.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Puzzle answer' }).fill('jerry thompson')
   await page.getByRole('button', { name: 'Send answer' }).click()
-  await expect(page.getByText('Correct. Let’s proceed.')).toBeVisible()
+  await expect(page.getByText('That’s right. Let’s move on.')).toBeVisible()
 })
 
 test('keeps call history after reload and lets the player redial', async ({ page }) => {
@@ -114,8 +114,8 @@ test('plays the production case from phone unlock to closing dialogue', async ({
 
       if (turnId === 1) {
         const typing = page.getByRole('status', { name: 'sta scrivendo...' })
-        const firstReply = page.getByText('Corretto, procediamo.', { exact: true })
-        const secondReply = page.getByText(/^Cari colleghi, sono felice/)
+        const firstReply = page.getByText('Esatto. Andiamo avanti.', { exact: true })
+        const secondReply = page.getByText(/^Colleghi, grazie di essere qui/)
         await expect(typing).toBeVisible()
         await expect(firstReply).toBeVisible()
         await expect(secondReply).toHaveCount(0)
@@ -144,7 +144,7 @@ test('plays the production case from phone unlock to closing dialogue', async ({
   }
 
   expect([...called].sort()).toEqual(['bank', 'edonispharma'])
-  const closingLine = "Grazie detective, senza di voi non ce l'avrei mai fatta."
+  const closingLine = "Grazie, detective. Senza di voi non ce l’avrei fatta."
   await expect(page.getByText(closingLine, { exact: true })).toBeVisible({ timeout: 45_000 })
   await expect(page.getByText('Caso chiuso', { exact: true })).toBeVisible()
   await expect(answerInput(page)).toHaveCount(0)

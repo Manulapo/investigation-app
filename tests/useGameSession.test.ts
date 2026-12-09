@@ -147,7 +147,7 @@ describe('game session', () => {
     expect(session.state.completed).toBe(true)
     expect(session.state.currentGlobalTurn).toBe(31)
     const ending = session.getMessages('rusty').slice()
-    expect(ending.at(-1)?.content).toContain('Grazie detective')
+    expect(ending.at(-1)?.content).toContain('Grazie, detective.')
     expect(session.submitAnswer('rusty', 'T31: clara zafferano').status).toBe('error')
     expect(session.getMessages('rusty')).toEqual(ending)
   })

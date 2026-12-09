@@ -31,10 +31,10 @@
         ],
         "response": {
           "text": [
-            "Ah, certo: lo zinco grezzo.",
-            "Regolare amministrazione per Elias; niente di insolito, temo.",
-            "Nessuna anomalia. Elias mi chiede spesso di acquistare per lui prodotti di manutenzione e bellezza.",
-            "Purtroppo il mio socio non bada a spese per prodotti del genere; io devo fare in modo che i conti tornino, e lo smaltimento degli scarti dello zinco era troppo oneroso."
+            "Ah, sì. Lo zinco grezzo.",
+            "Per Elias era un acquisto di routine. Direi che non c’è nulla di insolito.",
+            "Elias mi chiede spesso di occuparmi di acquisti del genere. Articoli per la manutenzione e prodotti di bellezza.",
+            "Su certi prodotti Elias non guarda il prezzo. A far quadrare i conti devo pensarci io. Smaltire gli scarti dello zinco sarebbe costato troppo."
           ],
           "messageId": "msg_turn10_success",
           "mediaId": [],
@@ -81,8 +81,8 @@
         ],
         "response": {
           "text": [
-            "Esatto, proprio la Cappella di San Carlo.",
-            "Il detective si trova nello scantinato dell cappella."
+            "Sì. La cappella di San Carlo.",
+            "Il detective è nello scantinato della cappella."
           ],
           "messageId": "msg_turn26_success",
           "mediaId": [

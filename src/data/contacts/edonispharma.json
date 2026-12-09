@@ -19,7 +19,7 @@
         ],
         "response": {
           "text": [
-            "Ecco lo storico dell'ordine: codice cliente 12165. Tenete tutto in ordine; non vorremmo che qualcuno curioso frughi tra i documenti."
+            "Le trasmetto lo storico degli ordini per il codice cliente 12165. La prego di custodire la documentazione con discrezione."
           ],
           "messageId": "msg_turn9_success",
           "mediaId": [

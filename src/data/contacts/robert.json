@@ -17,10 +17,10 @@
         ],
         "response": {
           "text": [
-            "Corretto, procediamo.",
-            "Cari colleghi, sono felice che siate stati chiamati a risolvere questo assurdo caso che ha coinvolto il nostro Ispettore Rusty.",
-            "Il caso era ormai chiuso con la deposizione della signorina Julianna, ma poco dopo sono accaduti eventi assurdi: la morte del maggiordomo, due giorni dopo quella di Thorne, e la scomparsa dell’Ispettore.",
-            "Ma prima di tutto, vi lascio alcune delle prove e delle piste che Rusty stava seguendo e che aveva condiviso con me prima di sparire:"
+            "Esatto. Andiamo avanti.",
+            "Colleghi, grazie di essere qui. Da quando è sparito l’ispettore Rusty, ci serve qualcuno che riprenda il caso in mano.",
+            "Con la deposizione della signorina Julianna avevamo chiuso il caso. Poi, due giorni dopo la morte di Thorne, è morto anche il maggiordomo. E adesso Rusty è scomparso.",
+            "Cominciamo da quello che abbiamo. Prima di sparire, Rusty mi aveva passato alcune prove e indicato le piste che stava seguendo."
           ],
           "messageId": "msg_turn1_success",
           "mediaId": [
@@ -72,8 +72,8 @@
         ],
         "response": {
           "text": [
-            "Corretto, procediamo.",
-            "Sicuramente c'è di più da scoprire anche sul maggiordomo.. sembra essere morto di influenza, ma chiederei conferma alla scientifica per sicurezza."
+            "Esatto. Andiamo avanti.",
+            "Per ora sembra che il maggiordomo sia morto di influenza. Chiederei conferma alla scientifica prima di escludere altre cause."
           ],
           "messageId": "msg_turn3_success",
           "mediaId": [
@@ -120,8 +120,8 @@
         ],
         "response": {
           "text": [
-            "Corretto, procediamo.",
-            "Sicuramente c'è di più da scoprire anche sul maggiordomo.. sembra essere morto di influenza, ma chiederei conferma alla scientifica per sicurezza."
+            "Esatto. Andiamo avanti.",
+            "Per ora sembra che il maggiordomo sia morto di influenza. Chiederei conferma alla scientifica prima di escludere altre cause."
           ],
           "messageId": "msg_turn6_success",
           "mediaId": [],
@@ -167,9 +167,9 @@
         "response": {
           "messageId": "msg_turn11_success",
           "text": [
-            "Mhm, Marcus Ferbs è sicuramente un uomo da tenere d'occhio, ma non ucciderebbe mai il uo socio, visto quanto avrebbe da perdere con la perdita di uno delle colonne portanti dell'azienda.",
-            "Intanto Ti emtto in contatto con la duchessa Elena Ricci",
-            "Come se una pettegola non bastasse, appea ha saputo delle indagini ha iniziato a vomitarci un flusso infinitodi parole, ma magari puo eserti utile."
+            "Marcus Ferbs va tenuto d’occhio. Ma uccidere il socio? Thorne era una colonna dell’azienda. Con la sua morte, Ferbs avrebbe parecchio da perdere.",
+            "Intanto ti metto in contatto con la duchessa Elena Ricci.",
+            "Da quando ha saputo dell’indagine continua a raccontarci quello che sa. In mezzo a tutto quel parlare potrebbe esserci qualcosa di utile."
           ],
           "mediaId": [],
           "evidenceText": []
@@ -225,9 +225,9 @@
         "response": {
           "messageId": "msg_turn17_success",
           "text": [
-            "Ah, interessante twist: anche l'apparente uomo d'affari aveva scheletri nell'armadio.",
-            "Un momento però: Livorno a mezzanotte non torna — non sarebbe partito da Firenze in tempo se avesse aspettato l'orario presunto della morte di Elias!",
-            "Mah, tutto questo sembra scagionarlo... ma qualcosa non torna. Devo tornare alla villa e controllare la stanza di Elias."
+            "Interessante. A quanto pare anche il nostro uomo d’affari aveva qualcosa da nascondere.",
+            "Aspetta. A Livorno a mezzanotte? Se fosse partito da Firenze dopo l’ora presunta della morte di Elias, non avrebbe fatto in tempo.",
+            "Per ora sembra scagionato. C’è ancora qualcosa che non mi torna. Torno alla villa a controllare la stanza di Elias."
           ],
           "mediaId": [],
           "evidenceText": []
@@ -273,8 +273,8 @@
         ],
         "response": {
           "text": [
-            "Incredibile, si è aperto!",
-            "Non sembra esserci molto qui dentro, alcuni documenti finanziari ed una lettera."
+            "Ha funzionato. Si è aperto.",
+            "Per ora vedo solo qualche documento finanziario e una lettera."
           ],
           "messageId": "msg_turn19_success",
           "mediaId": [
@@ -316,9 +316,9 @@
         ],
         "response": {
           "text": [
-            "Pare che i conti siano sbagliati, il bonifico di Marcus sarebbe dovuto essere molto più alto.",
-            "Sembra che Marcus si sia intascato una bella somma a insaputa di Elias. Mi chiedo se sia la prima volta.",
-            "Mentre mi dirigevo alla Villa ho incrociato il parcheggiatore sembra avere delle informazioni interessanti, ti metto in contattto con lui."
+            "I conti non tornano. Il bonifico di Marcus avrebbe dovuto essere molto più alto.",
+            "Sembra che Marcus si sia tenuto una bella somma all’insaputa di Elias. Mi chiedo se l’abbia già fatto altre volte.",
+            "Sulla strada per la villa ho parlato col parcheggiatore. Potrebbe aver visto qualcosa di utile. Ti metto in contatto con lui."
           ],
           "messageId": "msg_turn21_success",
           "mediaId": [],
@@ -366,9 +366,9 @@
         ],
         "response": {
           "text": [
-            "Si è aperta!",
-            "dentro c'è un documento molto interessante, sembra un referto medico.",
-            "Aspetta Ma questo è il testamento di Elias Thorne! Sembra che abbia cambiato il suo testamento poco prima di morire."
+            "La cassaforte è aperta.",
+            "Qui c’è quello che sembra un referto medico.",
+            "Aspetta. Questo è il testamento di Elias Thorne. Sembra che l’abbia cambiato poco prima di morire."
           ],
           "messageId": "msg_turn23_success",
           "mediaId": [
@@ -407,10 +407,10 @@
         ],
         "response": {
           "text": [
-            "Non c'è dubbio ormai, Marcus la 'Volpe' è il colpevole!",
-            "Procediamo con l'arresto!",
-            "Ci serve solo la risposta dell'autopsia per confermare tutto!",
-            "Elias è stato avvelenato!"
+            "Allora era Marcus, la Volpe. Adesso ne sono convinto.",
+            "Procediamo con l’arresto.",
+            "Manca solo l’esito dell’autopsia per avere conferma.",
+            "Quindi Elias è stato avvelenato."
           ],
           "messageId": "msg_turn24_success",
           "mediaId": [],
@@ -446,9 +446,9 @@
         ],
         "response": {
           "text": [
-            "Ci troviamo proprio ora fori da quella cappella! lo scantinato è accessibile da una botola nascosta sotto l'altare.",
-            "Sembra di sentire delle voci laggiù, andiamo a vedere.",
-            "E lui! Rusty! Rusty è vivo!"
+            "Siamo proprio davanti alla cappella. Per scendere nello scantinato c’è una botola nascosta sotto l’altare.",
+            "Mi sembra di sentire delle voci là sotto. Andiamo a vedere.",
+            "È lui. Abbiamo trovato Rusty. È vivo!"
           ],
           "messageId": "msg_turn27_success",
           "mediaId": [],
@@ -494,10 +494,10 @@
         ],
         "response": {
           "text": [
-            "Clara? la figlia di Elias?",
-            "Mi stai dicendo che la figlia ha ucciso il padre?",
-            "Ma perchè mai avrebbe dovuto farlo?",
-            "Aspetta, che tutto questo sia un malinteso? che Clara non sapesse che il regalo conteneva qualcosa di letale per Elias?"
+            "Clara? La figlia di Elias?",
+            "Mi stai dicendo che è stata lei a uccidere suo padre?",
+            "Che motivo avrebbe avuto?",
+            "Aspetta. E se Clara gli avesse fatto quel regalo senza sapere che cosa poteva fargli?"
           ],
           "messageId": "msg_turn30_success",
           "mediaId": [],

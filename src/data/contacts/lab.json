@@ -33,7 +33,7 @@
         "response": {
           "messageId": "msg_turn5_success",
           "text": [
-            "Come scritto nell'autopsia, il dissanguamento non è stato causato da un taglio: la vittima sembrava già morta quando ha subito la ferita. Questo ci porta a pensare che la causa primaria della morte sia un'altra."
+            "Come indicato nell’autopsia, il taglio non è all’origine del dissanguamento. La vittima sembra aver riportato la ferita dopo il decesso. Occorre quindi cercare un’altra causa primaria."
           ]
         }
       },
@@ -65,12 +65,12 @@
         "response": {
           "messageId": "msg_turn8_success",
           "text": [
-            "ISPEZIONE ESTERNA E ANOMALIE FISICHE DI ARTHUR SOCKS:",
-            "L'esame del cadavere ha evidenziato diverse anomalie sistemiche pregresse, non riconducibili all'influenza:",
-            "Alopecia anomala: Si riscontra una perdita di capelli diffusa e irregolare. ",
-            "Alterazioni ungueali: Le unghie delle mani presentano striature trasversali biancastre (bande opache) che attraversano la lamina ungueale.",
-            "Apparato Digerente: La mucosa gastrica è gravemente infiammata ed erosa (gastroenterite emorragica acuta).",
-            "Cuore: Il decesso è sopraggiunto per arresto cardio-respiratorio improvviso, causato verosimilmente dal collasso del sistema nervoso autonomo."
+            "Esame esterno e anomalie fisiche di Arthur Socks",
+            "L’esame del corpo ha rilevato anomalie sistemiche preesistenti che l’influenza non spiega.",
+            "Alopecia. Si osserva una perdita di capelli diffusa e irregolare.",
+            "Unghie. Bande trasversali biancastre e opache attraversano le lamine ungueali delle mani.",
+            "Apparato digerente. La mucosa gastrica presenta infiammazione grave ed erosioni, compatibili con una gastroenterite emorragica acuta.",
+            "Cuore. Il decesso è dovuto a un arresto cardiorespiratorio improvviso, verosimilmente conseguente a un collasso del sistema nervoso autonomo."
           ]
         }
       },
@@ -116,8 +116,8 @@
         "response": {
           "messageId": "msg_turn18_success",
           "text": [
-            "Interessante potrebbe spiegare i sintomi rilevati precedentemente nell'autopsia.",
-            "Faremo ulteriori analisi per confermare la presenza di tallio anche del corpo del sig. Thorne."
+            "È un’ipotesi compatibile con i sintomi rilevati all’autopsia.",
+            "Faremo altri esami per verificare la presenza di tallio anche nel corpo del signor Thorne."
           ]
         }
       },
@@ -161,8 +161,8 @@
         "response": {
           "messageId": "msg_turn25_success",
           "text": [
-            "Capisco, uno shock anafilattico potrebbe essere stato scatenato da una reazione allergica grave.",
-            "Le analisi che ci avete fornito indicano che Elias Thorne aveva delle allergie note, potrebbe essere la chiave per comprendere la causa della sua morte."
+            "Una reazione allergica grave potrebbe aver provocato uno shock anafilattico.",
+            "Dai risultati che ci avete inviato risulta che Elias Thorne aveva allergie note. È un dato da considerare nel valutare la causa del decesso."
           ]
         }
       },
@@ -205,8 +205,8 @@
         ],
         "response": {
           "text": [
-            "Ma certo, Rusty ci ha parlato di un certo prodotto al quale aveva fatto fare delle analisi.",
-            "Ecco cosa abbiamo trovato, detective."
+            "Sì, ricordiamo la richiesta di Rusty. Riguardava le analisi su un prodotto in particolare.",
+            "Detective, ecco i risultati delle analisi."
           ],
           "messageId": "msg_turn29_success",
           "mediaId": [

@@ -16,7 +16,7 @@
         ],
         "response": {
           "text": [
-            "Corretto, Arthur Socks è stato trovato morto il 17 Marzo 1924."
+            "Confermo. Arthur Socks è stato trovato morto il 17 marzo 1924."
           ],
           "messageId": "msg_turn4_success",
           "mediaId": [
@@ -51,7 +51,7 @@
         ],
         "response": {
           "text": [
-            "I mercati di Tokio? Impossibile, erano ancora chiusi quando la vicenda è accaduta.. molto sospetto."
+            "A quell’ora i mercati di Tokyo erano ancora chiusi. I tempi non tornano."
           ],
           "messageId": "msg_turn16_success",
           "mediaId": [

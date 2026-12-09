@@ -34,10 +34,10 @@
         ],
         "response": {
           "text": [
-            "Non ne sono ancora completamente sicuro, ma forse siamo sulla strada giusta.",
-            "Detective: manca un ultimo pezzo al puzzle, ma penso di potervi aiutare.",
-            "Prima di essere portato via da Marcus ho chiesto personalmente e in via confidenziale al laboratorio di effettuare analisi su un certo prodotto trovato sulla scena del delitto.",
-            "Nome in codice: 'PERSIA'."
+            "Non te lo posso ancora garantire, ma credo che siamo sulla pista giusta.",
+            "Detective, mi resta una cosa da dirvi. Potrebbe essere il pezzo che vi manca.",
+            "Prima che Marcus mi portasse via, ho chiesto di persona al laboratorio di analizzare un prodotto che avevo trovato sulla scena. Gli ho chiesto di tenere la cosa riservata.",
+            "Lo trovate sotto il nome in codice 'PERSIA'."
           ],
           "messageId": "msg_turn28_success",
           "mediaId": [
@@ -71,12 +71,12 @@
         ],
         "response": {
           "text": [
-            "Signori. Il caso è chiuso, ma non c'è vittoria.",
-            "Marcus Ferbs, 'La volpe', andrà in prigione non per aver ucciso un Re, ma per aver avvelenato per sbaglio un servitore invisibile che voleva solo festeggiare l'obiettivo di una vita.",
-            "Julianna Dalgado è libera, ma porterà per sempre il marchio di aver pugnalato un uomo già freddo, un ultimo gesto di passione inutile come la sua arte agli occhi di Elias.",
-            "E Clara... Clara siede da sola nel grande salone vuoto. Ha ottenuto ciò che voleva: ha dato a suo padre l'eterna giovinezza. Il siero persiano ha fermato il tempo per Elias Thorne, uccidendolo. Vincent se n'è già andato; senza eredità, l'amore è evaporato più in fretta del profumo di zafferano. Nella villa di Cecina resta solo il silenzio.",
-            "La vanità ha preteso il suo prezzo, e ha pagato con la vita di tutti.",
-            "Grazie detective, senza di voi non ce l'avrei mai fatta."
+            "Colleghi, il caso è chiuso. È difficile chiamarla una vittoria.",
+            "Marcus Ferbs, la Volpe, andrà in prigione. Voleva colpire Elias e ha finito per avvelenare Arthur, un uomo che quasi nessuno notava e che voleva soltanto festeggiare il traguardo di una vita.",
+            "Julianna Dalgado è libera. Dovrà comunque convivere con quello che ha fatto. Quando l’ha pugnalato, Elias era già morto.",
+            "Clara è rimasta sola nel grande salone. Voleva regalare a suo padre l’eterna giovinezza. Il siero persiano l’ha ucciso. Vincent se n’è andato appena è sfumata l’eredità. Adesso nella villa di Cecina non si sente più una voce.",
+            "In quella villa la vanità è costata cara a tutti.",
+            "Grazie, detective. Senza di voi non ce l’avrei fatta."
           ],
           "messageId": "msg_turn31_success",
           "mediaId": [],
